@@ -1,0 +1,50 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import Home from "./pages/public/Home";
+import Register from "./pages/public/Register";
+import Login from "./pages/public/Login";
+
+import PatientDashboard from "./pages/patient/PatientDashboard";
+import DoctorDashboard from "./pages/doctor/DoctorDashboard";
+
+import MedicalRecords from "./pages/patient/MedicalRecords";
+import MyDoctors from "./pages/patient/MyDoctors";
+import Appointments from "./pages/patient/Appointments";
+import Reminders from "./pages/patient/Reminder";
+import PatientProfile from "./pages/patient/PatientProfile";
+import PatientSettings from "./pages/patient/settings";
+
+import ProtectedRoute from "./routes/ProtectedRoute";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+
+        {/* PUBLIC ROUTES */}
+        <Route path="/" element={<Home />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+
+        {/* PATIENT PROTECTED ROUTES */}
+        <Route element={<ProtectedRoute allowedRole="patient" />}>
+          <Route path="/patient-dashboard" element={<PatientDashboard />} />
+          <Route path="/patient/medical-records" element={<MedicalRecords />} />
+          <Route path="/patient/mydoctors" element={<MyDoctors />} />
+          <Route path="/patient/appointments" element={<Appointments />} />
+          <Route path="/patient/reminders" element={<Reminders />} />
+          <Route path="/patient/profile" element={<PatientProfile />} />
+          <Route path="/patient/settings" element={<PatientSettings />} />
+        </Route>
+
+        {/* DOCTOR PROTECTED ROUTE */}
+        <Route element={<ProtectedRoute allowedRole="doctor" />}>
+          <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
+        </Route>
+
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;

@@ -1,0 +1,41 @@
+import express from "express"
+import cors from "cors"
+import dotenv from "dotenv"
+import db from "./config/db.js";
+import authRoutes from "./routes/authRoute.js"
+import patientRoutes from "./routes/patient/patientRoutes.js";
+import notificationRoutes from "./routes/patient/notificationRoutes.js";
+import medicineLogRoutes from "./routes/patient/medicineLogRoutes.js";
+import medicalRecordRoutes from "./routes/patient/medicalRecordRoutes.js";
+import doctorRoutes from "./routes/patient/doctorRoutes.js";
+import appointmentRoutes from "./routes/patient/appointmentRoutes.js";
+import reminderRoutes from "./routes/patient/reminderRoutes.js";
+import settingRoutes from "./routes/patient/settingRoutes.js";
+
+dotenv.config();
+const app = express()
+
+app.use(cors())
+app.use(express.json())
+app.use("/api/auth", authRoutes);
+app.use("/api/patient", patientRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/medicine-logs", medicineLogRoutes);
+app.use("/api/medical-records", medicalRecordRoutes);
+app.use("/api/doctor", doctorRoutes);
+app.use("/api/appointments", appointmentRoutes);
+app.use("/api/reminders", reminderRoutes);
+app.use("/api/patient", settingRoutes);
+
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Welcome to HealthRace Backend!"
+    });
+})
+
+const port = process.env.PORT || 5000
+
+app.listen(port, () => {
+    console.log(`port is running at ${port} `)
+})
