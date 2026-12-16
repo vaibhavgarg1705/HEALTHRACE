@@ -12,6 +12,12 @@ import appointmentRoutes from "./routes/patient/appointmentRoutes.js";
 import reminderRoutes from "./routes/patient/reminderRoutes.js";
 import settingRoutes from "./routes/patient/settingRoutes.js";
 
+
+import doctorPanelRoutes from "./routes/doctor/doctorRoutes.js";
+import myPatientRoutes from "./routes/doctor/mypatientRoutes.js";
+
+
+
 dotenv.config();
 const app = express()
 
@@ -26,6 +32,9 @@ app.use("/api/doctor", doctorRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reminders", reminderRoutes);
 app.use("/api/patient", settingRoutes);
+
+app.use("/api/doctor-panel", doctorPanelRoutes);
+app.use("/api/doctor-panel/my-patients", myPatientRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({

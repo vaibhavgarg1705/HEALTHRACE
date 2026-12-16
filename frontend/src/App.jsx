@@ -5,7 +5,7 @@ import Register from "./pages/public/Register";
 import Login from "./pages/public/Login";
 
 import PatientDashboard from "./pages/patient/PatientDashboard";
-import DoctorDashboard from "./pages/doctor/DoctorDashboard";
+
 
 import MedicalRecords from "./pages/patient/MedicalRecords";
 import MyDoctors from "./pages/patient/MyDoctors";
@@ -13,6 +13,10 @@ import Appointments from "./pages/patient/Appointments";
 import Reminders from "./pages/patient/Reminder";
 import PatientProfile from "./pages/patient/PatientProfile";
 import PatientSettings from "./pages/patient/settings";
+
+import DoctorDashboard from "./pages/doctor/DoctorDashboard";
+import MyPatients from "./pages/doctor/MyPatient";
+
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
@@ -40,6 +44,8 @@ function App() {
         {/* DOCTOR PROTECTED ROUTE */}
         <Route element={<ProtectedRoute allowedRole="doctor" />}>
           <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
+
+          <Route path="/doctor/patients" element={<MyPatients />} />
         </Route>
 
       </Routes>
