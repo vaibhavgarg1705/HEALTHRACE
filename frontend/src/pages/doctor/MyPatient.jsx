@@ -27,7 +27,7 @@ function MyPatients() {
     const [search, setSearch] = useState("");
     const [selectedPatient, setSelectedPatient] = useState(null);
 
-    // Fetch connected patients
+    // FETCH CONNECTED PATIENTS
     const fetchPatients = async () => {
         try {
             setLoading(true);
@@ -53,7 +53,7 @@ function MyPatients() {
         fetchPatients();
     }, []);
 
-    // Search patients
+    // SEARCH PATIENTS
     const filteredPatients = useMemo(() => {
 
         const value = search.toLowerCase().trim();
@@ -73,7 +73,7 @@ function MyPatients() {
 
     }, [patients, search]);
 
-    // Get patient initials
+    // PATIENT INITIALS
     const getInitials = (name = "") => {
         return name
             .split(" ")
@@ -84,7 +84,7 @@ function MyPatients() {
             .toUpperCase();
     };
 
-    // Format date
+    // FORMAT DATE
     const formatDate = (date) => {
 
         if (!date) return "Not available";
@@ -102,35 +102,47 @@ function MyPatients() {
         });
     };
 
+    // DYNAMIC PATIENT COLORS
+    const getPatientColor = (id) => {
+
+        const colors = [
+            "bg-blue-100 text-blue-600",
+            "bg-purple-100 text-purple-600",
+            "bg-green-100 text-green-600",
+            "bg-orange-100 text-orange-600"
+        ];
+
+        return colors[(Number(id) || 0) % colors.length];
+    };
+
+    const connectedPatients = patients.length;
+
     return (
         <DoctorLayout>
 
-            <div className="min-h-screen bg-[#f5f8ff] px-4 py-6 sm:px-6 lg:px-8">
+            <div className="space-y-6">
 
                 {/* PAGE HEADER */}
-                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
                     <div>
-                        <p className="mb-1 text-sm font-medium text-blue-600">
-                            Doctor Panel / My Patients
-                        </p>
-
-                        <h1 className="text-2xl font-bold text-[#092b65] sm:text-3xl">
+                        <h1 className="text-2xl font-bold text-[#092b65]">
                             My Patients
                         </h1>
 
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-gray-500">
                             View and manage all your connected patients.
                         </p>
                     </div>
 
                     <button
+                        type="button"
                         onClick={fetchPatients}
                         disabled={loading}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-semibold text-[#092b65] shadow-sm transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <RefreshCw
-                            size={17}
+                            size={18}
                             className={loading ? "animate-spin" : ""}
                         />
                         Refresh
@@ -138,177 +150,172 @@ function MyPatients() {
 
                 </div>
 
-                {/* STAT CARDS */}
-                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                    {/* TOTAL PATIENTS */}
-                    <div className="flex min-h-32.5 items-center justify-between rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
+                {/* SUMMARY CARDS */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                    {/* TOTAL CONNECTED PATIENTS */}
+                    <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+
+                        <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
+                            <Users size={25} />
+                        </div>
 
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
+                            <p className="text-sm text-gray-500">
                                 Total Connected Patients
                             </p>
 
-                            <h2 className="mt-2 text-3xl font-bold text-[#092b65]">
-                                {patients.length}
+                            <h2 className="mt-1 text-2xl font-bold text-[#092b65]">
+                                {loading ? "..." : connectedPatients}
                             </h2>
 
-                            <p className="mt-1 text-xs text-green-600">
+                            <p className="mt-1 text-xs font-medium text-green-600">
                                 Accepted connections
                             </p>
                         </div>
 
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                            <Users size={25} />
-                        </div>
-
                     </div>
 
+
                     {/* MATCHING PATIENTS */}
-                    <div className="flex min-h-32.5 items-center justify-between rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
+                    <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+
+                        <div className="rounded-xl bg-purple-100 p-3 text-purple-600">
+                            <Search size={25} />
+                        </div>
 
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
+                            <p className="text-sm text-gray-500">
                                 Matching Patients
                             </p>
 
-                            <h2 className="mt-2 text-3xl font-bold text-[#092b65]">
-                                {filteredPatients.length}
+                            <h2 className="mt-1 text-2xl font-bold text-[#092b65]">
+                                {loading ? "..." : filteredPatients.length}
                             </h2>
 
-                            <p className="mt-1 text-xs text-indigo-600">
+                            <p className="mt-1 text-xs font-medium text-purple-600">
                                 Based on your search
                             </p>
-                        </div>
-
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                            <Search size={25} />
                         </div>
 
                     </div>
 
                 </div>
 
-                {/* PATIENT SECTION */}
-                <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
 
-                    {/* SECTION HEADER */}
-                    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                {/* SEARCH SECTION */}
+                <div className="rounded-2xl border border-blue-50 bg-white p-4 shadow-sm">
 
-                        <div>
-                            <h2 className="text-lg font-bold text-[#092b65]">
-                                Connected Patients
-                            </h2>
+                    <div className="relative">
 
-                            <p className="mt-1 text-sm text-slate-500">
-                                Patients who have accepted your connection request.
-                            </p>
-                        </div>
+                        <Search
+                            size={19}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
 
-                        {/* SEARCH */}
-                        <div className="relative w-full sm:max-w-xs">
-
-                            <Search
-                                size={18}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
-
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search patients..."
-                                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
-                            />
-
-                        </div>
+                        <input
+                            type="text"
+                            placeholder="Search by patient name, Health ID, email or phone..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="w-full rounded-xl border border-gray-100 bg-[#f5faff] py-3 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-blue-200 focus:ring-2 focus:ring-blue-100"
+                        />
 
                     </div>
 
-                    {/* LOADING */}
-                    {loading ? (
+                </div>
 
-                        <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+
+                {/* PATIENT LIST */}
+                <div>
+
+                    {/* SECTION HEADER */}
+                    <div className="mb-4 flex items-center justify-between">
+
+                        <h2 className="text-lg font-bold text-[#092b65]">
+                            Your Connected Patients
+                        </h2>
+
+                        <span className="text-sm text-gray-500">
+                            {loading
+                                ? "Loading..."
+                                : `${filteredPatients.length} Patients`
+                            }
+                        </span>
+
+                    </div>
+
+
+                    {/* LOADING STATE */}
+                    {loading && (
+
+                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-blue-50 bg-white p-10">
 
                             <Loader2
                                 size={32}
                                 className="animate-spin text-blue-600"
                             />
 
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-gray-500">
                                 Loading your patients...
                             </p>
 
                         </div>
 
-                    ) : error ? (
+                    )}
 
-                        /* ERROR */
-                        <div className="flex min-h-64 flex-col items-center justify-center text-center">
+
+                    {/* ERROR STATE */}
+                    {!loading && error && (
+
+                        <div className="rounded-2xl border border-red-100 bg-red-50 p-8 text-center">
 
                             <AlertCircle
                                 size={35}
-                                className="mb-3 text-red-500"
+                                className="mx-auto mb-3 text-red-500"
                             />
 
-                            <p className="font-semibold text-slate-700">
+                            <h3 className="font-semibold text-red-700">
                                 Something went wrong
-                            </p>
+                            </h3>
 
-                            <p className="mt-1 text-sm text-slate-500">
+                            <p className="mt-2 text-sm text-red-600">
                                 {error}
                             </p>
 
                             <button
                                 onClick={fetchPatients}
-                                className="mt-4 rounded-lg bg-[#092b65] px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                             >
                                 Try Again
                             </button>
 
                         </div>
 
-                    ) : filteredPatients.length === 0 ? (
+                    )}
 
-                        /* EMPTY STATE */
-                        <div className="flex min-h-64 flex-col items-center justify-center text-center">
 
-                            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-500">
-                                <Users size={30} />
-                            </div>
+                    {/* PATIENT CARDS */}
+                    {!loading && !error && (
 
-                            <h3 className="font-semibold text-[#092b65]">
-                                {search
-                                    ? "No matching patients found"
-                                    : "No connected patients yet"}
-                            </h3>
-
-                            <p className="mt-2 max-w-sm text-sm text-slate-500">
-                                {search
-                                    ? "Try another name, Health ID, email or phone number."
-                                    : "Patients whose connection requests you accept will appear here."}
-                            </p>
-
-                        </div>
-
-                    ) : (
-
-                        /* PATIENT CARDS */
-                        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
                             {filteredPatients.map((patient) => (
 
                                 <div
                                     key={patient.patient_id}
-                                    className="rounded-2xl border border-slate-100 bg-white p-4 transition hover:border-blue-200 hover:shadow-md sm:p-5"
+                                    className="rounded-2xl border border-blue-50 bg-white p-5 shadow-sm transition hover:border-blue-100 hover:shadow-md"
                                 >
 
-                                    {/* PATIENT INFO */}
+                                    {/* PATIENT INFORMATION */}
                                     <div className="flex items-start justify-between gap-3">
 
                                         <div className="flex min-w-0 items-center gap-3">
 
-                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-[#092b65]">
+                                            <div
+                                                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${getPatientColor(patient.patient_id)}`}
+                                            >
                                                 {getInitials(patient.full_name)}
                                             </div>
 
@@ -318,7 +325,7 @@ function MyPatients() {
                                                     {patient.full_name}
                                                 </h3>
 
-                                                <p className="mt-1 text-xs text-slate-500">
+                                                <p className="mt-1 text-sm font-medium text-blue-600">
                                                     Patient ID: #{patient.patient_id}
                                                 </p>
 
@@ -326,61 +333,106 @@ function MyPatients() {
 
                                         </div>
 
-                                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                                            <UserCheck size={13} />
+                                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-700">
+
+                                            <UserCheck size={14} />
+
                                             Connected
+
                                         </span>
 
                                     </div>
 
+
+                                    {/* CONNECTION INFORMATION */}
+                                    <div className="mt-5 flex items-center justify-between gap-3">
+
+                                        <span className="text-xs text-gray-500">
+                                            HealthRace Patient
+                                        </span>
+
+                                        <span className="text-xs font-semibold text-green-600">
+                                            Active Connection
+                                        </span>
+
+                                    </div>
+
+
                                     {/* PATIENT DETAILS */}
-                                    <div className="my-4 space-y-3">
+                                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 
-                                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                                            <Hash size={16} className="shrink-0 text-blue-500" />
+                                        {/* HEALTH ID */}
+                                        <div className="rounded-xl bg-[#f5faff] p-3">
 
-                                            <span className="font-medium">
-                                                Health ID:
-                                            </span>
+                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                <Hash size={15} />
+                                                Health ID
+                                            </div>
 
-                                            <span className="truncate">
+                                            <p className="mt-1 break-all text-sm font-semibold text-[#092b65]">
                                                 {patient.health_id || "Not available"}
-                                            </span>
+                                            </p>
+
                                         </div>
 
-                                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                                            <Mail size={16} className="shrink-0 text-blue-500" />
 
-                                            <span className="truncate">
-                                                {patient.email || "Email not available"}
-                                            </span>
+                                        {/* CONNECTION DATE */}
+                                        <div className="rounded-xl bg-[#f5faff] p-3">
+
+                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                <CalendarDays size={15} />
+                                                Connection
+                                            </div>
+
+                                            <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                                {formatDate(
+                                                    patient.updated_at ||
+                                                    patient.requested_at
+                                                )}
+                                            </p>
+
                                         </div>
 
-                                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                                            <Phone size={16} className="shrink-0 text-blue-500" />
 
-                                            <span>
-                                                {patient.phone || "Phone not available"}
-                                            </span>
+                                        {/* EMAIL */}
+                                        <div className="rounded-xl bg-[#f5faff] p-3">
+
+                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                <Mail size={15} />
+                                                Email Address
+                                            </div>
+
+                                            <p className="mt-1 break-all text-sm font-semibold text-[#092b65]">
+                                                {patient.email || "Not available"}
+                                            </p>
+
+                                        </div>
+
+
+                                        {/* PHONE */}
+                                        <div className="rounded-xl bg-[#f5faff] p-3">
+
+                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                <Phone size={15} />
+                                                Phone Number
+                                            </div>
+
+                                            <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                                {patient.phone || "Not available"}
+                                            </p>
+
                                         </div>
 
                                     </div>
 
-                                    {/* CARD FOOTER */}
-                                    <div className="flex flex-col justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
 
-                                        <p className="flex items-center gap-2 text-xs text-slate-500">
-                                            <CalendarDays size={15} />
-
-                                            Connected: {formatDate(
-                                                patient.updated_at ||
-                                                patient.requested_at
-                                            )}
-                                        </p>
+                                    {/* CARD ACTIONS */}
+                                    <div className="mt-5 flex gap-3 border-t border-gray-100 pt-4">
 
                                         <button
+                                            type="button"
                                             onClick={() => setSelectedPatient(patient)}
-                                            className="flex items-center justify-center gap-2 rounded-lg bg-[#092b65] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+                                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 py-2.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
                                         >
                                             <Eye size={16} />
                                             View Profile
@@ -392,11 +444,41 @@ function MyPatients() {
 
                             ))}
 
+
+                            {/* EMPTY STATE */}
+                            {filteredPatients.length === 0 && (
+
+                                <div className="rounded-2xl border border-blue-50 bg-white p-10 text-center xl:col-span-2">
+
+                                    <UserRound
+                                        size={40}
+                                        className="mx-auto mb-3 text-gray-300"
+                                    />
+
+                                    <h3 className="font-semibold text-[#092b65]">
+                                        {patients.length === 0
+                                            ? "No connected patients yet"
+                                            : "No matching patients found"
+                                        }
+                                    </h3>
+
+                                    <p className="mt-2 text-sm text-gray-500">
+                                        {patients.length === 0
+                                            ? "Patients whose connection requests you accept will appear here."
+                                            : "Try searching with another name, Health ID, email or phone number."
+                                        }
+                                    </p>
+
+                                </div>
+
+                            )}
+
                         </div>
 
                     )}
 
                 </div>
+
 
                 {/* PATIENT PROFILE MODAL */}
                 {selectedPatient && (
@@ -415,6 +497,7 @@ function MyPatients() {
                             <div className="flex items-center justify-between bg-[#092b65] px-5 py-4">
 
                                 <div>
+
                                     <h2 className="text-lg font-bold text-white">
                                         Patient Profile
                                     </h2>
@@ -422,9 +505,11 @@ function MyPatients() {
                                     <p className="mt-1 text-xs text-blue-100">
                                         Connected patient information
                                     </p>
+
                                 </div>
 
                                 <button
+                                    type="button"
                                     onClick={() => setSelectedPatient(null)}
                                     className="rounded-lg p-2 text-white transition hover:bg-white/10"
                                 >
@@ -433,12 +518,14 @@ function MyPatients() {
 
                             </div>
 
-                            {/* PROFILE DETAILS */}
+
+                            {/* MODAL BODY */}
                             <div className="p-6">
 
+                                {/* PATIENT PROFILE */}
                                 <div className="mb-6 flex flex-col items-center text-center">
 
-                                    <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-2xl font-bold text-[#092b65]">
+                                    <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-bold text-[#092b65]">
                                         {getInitials(selectedPatient.full_name)}
                                     </div>
 
@@ -446,92 +533,126 @@ function MyPatients() {
                                         {selectedPatient.full_name}
                                     </h3>
 
-                                    <span className="mt-2 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                                    <span className="mt-2 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
                                         Connected Patient
                                     </span>
 
                                 </div>
 
+
+                                {/* PROFILE DETAILS */}
                                 <div className="space-y-4">
 
                                     <div className="flex items-start gap-3">
-                                        <Hash className="mt-0.5 text-blue-500" size={19} />
+
+                                        <Hash
+                                            size={19}
+                                            className="mt-0.5 shrink-0 text-blue-500"
+                                        />
 
                                         <div>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-gray-500">
                                                 Health ID
                                             </p>
 
-                                            <p className="font-semibold text-slate-700">
+                                            <p className="break-all font-semibold text-[#092b65]">
                                                 {selectedPatient.health_id || "Not available"}
                                             </p>
                                         </div>
+
                                     </div>
 
+
                                     <div className="flex items-start gap-3">
-                                        <UserRound className="mt-0.5 text-blue-500" size={19} />
+
+                                        <UserRound
+                                            size={19}
+                                            className="mt-0.5 shrink-0 text-blue-500"
+                                        />
 
                                         <div>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-gray-500">
                                                 Patient ID
                                             </p>
 
-                                            <p className="font-semibold text-slate-700">
+                                            <p className="font-semibold text-[#092b65]">
                                                 #{selectedPatient.patient_id}
                                             </p>
                                         </div>
+
                                     </div>
 
+
                                     <div className="flex items-start gap-3">
-                                        <Mail className="mt-0.5 text-blue-500" size={19} />
+
+                                        <Mail
+                                            size={19}
+                                            className="mt-0.5 shrink-0 text-blue-500"
+                                        />
 
                                         <div className="min-w-0">
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-gray-500">
                                                 Email Address
                                             </p>
 
-                                            <p className="break-all font-semibold text-slate-700">
+                                            <p className="break-all font-semibold text-[#092b65]">
                                                 {selectedPatient.email || "Not available"}
                                             </p>
                                         </div>
+
                                     </div>
 
+
                                     <div className="flex items-start gap-3">
-                                        <Phone className="mt-0.5 text-blue-500" size={19} />
+
+                                        <Phone
+                                            size={19}
+                                            className="mt-0.5 shrink-0 text-blue-500"
+                                        />
 
                                         <div>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-gray-500">
                                                 Phone Number
                                             </p>
 
-                                            <p className="font-semibold text-slate-700">
+                                            <p className="font-semibold text-[#092b65]">
                                                 {selectedPatient.phone || "Not available"}
                                             </p>
                                         </div>
+
                                     </div>
 
+
                                     <div className="flex items-start gap-3">
-                                        <CalendarDays className="mt-0.5 text-blue-500" size={19} />
+
+                                        <CalendarDays
+                                            size={19}
+                                            className="mt-0.5 shrink-0 text-blue-500"
+                                        />
 
                                         <div>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-xs text-gray-500">
                                                 Connection Date
                                             </p>
 
-                                            <p className="font-semibold text-slate-700">
+                                            <p className="font-semibold text-[#092b65]">
                                                 {formatDate(
                                                     selectedPatient.updated_at ||
                                                     selectedPatient.requested_at
                                                 )}
                                             </p>
                                         </div>
+
                                     </div>
 
                                 </div>
 
+
+                                {/* CLOSE BUTTON */}
                                 <button
+                                    type="button"
                                     onClick={() => setSelectedPatient(null)}
-                                    className="mt-7 w-full rounded-xl bg-[#092b65] py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+                                    className="mt-7 w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
                                 >
                                     Close Profile
                                 </button>

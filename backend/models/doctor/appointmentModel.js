@@ -1,0 +1,73 @@
+import db from "../../config/db.js";
+
+// GET ALL APPOINTMENTS FOR LOGGED-IN DOCTOR
+export const getDoctorAppointments = async (doctorId) => {
+    const [rows] = await db.execute(
+        `SELECT
+            a.appointment_id,
+            a.patient_id,
+            a.doctor_id,
+            a.appointment_date,
+            a.appointment_time,
+            a.reason,
+            a.appointment_status,
+            a.notes,
+            a.created_at,
+            u.full_name AS patient_name,
+            u.email AS patient_email,
+            u.phone AS patient_phone,
+            p.health_id
+        FROM appointments a
+        JOIN patients p ON a.patient_id = p.patient_id
+        JOIN users u ON p.user_id = u.user_id
+        WHERE a.doctor_id = ?
+        ORDER BY
+            CASE
+                WHEN a.appointment_status = 'pending' THEN 1
+                WHEN a.appointment_status = 'confirmed' THEN 2
+                WHEN a.appointment_status = 'completed' THEN 3
+                ELSE 4
+            END,
+            a.appointment_date DESC,
+            a.appointment_time DESC`,
+        [doctorId]
+    );
+
+    return rows;
+};
+
+
+// GET SINGLE APPOINTMENT
+export const getAppointmentById = async (appointmentId, doctorId) => {
+    const [rows] = await db.execute(
+        `SELECT
+            appointment_id,
+            doctor_id,
+            appointment_status
+        FROM appointments
+        WHERE appointment_id = ?
+        AND doctor_id = ?
+        LIMIT 1`,
+        [appointmentId, doctorId]
+    );
+
+    return rows[0] || null;
+};
+
+
+// UPDATE APPOINTMENT STATUS
+export const updateAppointmentStatus = async (
+    appointmentId,
+    doctorId,
+    status
+) => {
+    const [result] = await db.execute(
+        `UPDATE appointments
+         SET appointment_status = ?
+         WHERE appointment_id = ?
+         AND doctor_id = ?`,
+        [status, appointmentId, doctorId]
+    );
+
+    return result.affectedRows > 0;
+};

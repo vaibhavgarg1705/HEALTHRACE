@@ -1,0 +1,797 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+import {
+    CalendarDays,
+    Clock,
+    Users,
+    Search,
+    RefreshCw,
+    UserRound,
+    Mail,
+    Phone,
+    Hash,
+    Check,
+    X,
+    Eye,
+    CheckCircle,
+    XCircle,
+    Loader2,
+    AlertCircle,
+    ClipboardList
+} from "lucide-react";
+
+import DoctorLayout from "../../layout/DoctorLayout";
+import api from "../../services/api";
+
+function DoctorAppointments() {
+
+    const [appointments, setAppointments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [search, setSearch] = useState("");
+    const [activeFilter, setActiveFilter] = useState("all");
+    const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [updatingId, setUpdatingId] = useState(null);
+
+    // FETCH APPOINTMENTS
+    const fetchAppointments = async () => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await api.get("/doctor-panel/appointments");
+
+            setAppointments(response.data.appointments || []);
+
+        } catch (err) {
+            console.error("Fetch Appointments Error:", err);
+
+            setError(
+                err.response?.data?.message ||
+                "Unable to load appointments. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchAppointments();
+    }, []);
+
+    // UPDATE APPOINTMENT STATUS
+    const handleStatusUpdate = async (appointmentId, status) => {
+        const messages = {
+            confirmed: "Accept this appointment?",
+            cancelled: "Are you sure you want to reject/cancel this appointment?",
+            completed: "Mark this appointment as completed?"
+        };
+
+        if (!window.confirm(messages[status])) return;
+
+        try {
+            setUpdatingId(appointmentId);
+
+            await api.patch(
+                `/doctor-panel/appointments/${appointmentId}/status`,
+                { status }
+            );
+
+            await fetchAppointments();
+
+            setSelectedAppointment((current) => {
+                if (!current || current.appointment_id !== appointmentId) {
+                    return current;
+                }
+
+                return {
+                    ...current,
+                    appointment_status: status
+                };
+            });
+
+        } catch (err) {
+            console.error("Update Appointment Error:", err);
+
+            window.alert(
+                err.response?.data?.message ||
+                "Unable to update appointment status."
+            );
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    // DATE FORMAT
+    const formatDate = (date) => {
+        if (!date) return "Not available";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return "Not available";
+        }
+
+        return parsedDate.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    };
+
+    // TIME FORMAT
+    const formatTime = (time) => {
+        if (!time) return "Not available";
+
+        const value = String(time);
+
+        const [hours, minutes] = value.split(":");
+
+        if (hours === undefined || minutes === undefined) {
+            return value;
+        }
+
+        const date = new Date();
+        date.setHours(Number(hours), Number(minutes), 0, 0);
+
+        return date.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        });
+    };
+
+    // INITIALS
+    const getInitials = (name = "") => {
+        return name
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((word) => word[0])
+            .join("")
+            .toUpperCase();
+    };
+
+    // STATUS STYLE
+    const getStatusStyle = (status) => {
+        const styles = {
+            pending: "bg-yellow-100 text-yellow-700",
+            confirmed: "bg-green-100 text-green-700",
+            cancelled: "bg-red-100 text-red-700",
+            completed: "bg-blue-100 text-blue-700"
+        };
+
+        return styles[status] || "bg-gray-100 text-gray-600";
+    };
+
+    // FILTER COUNTS
+    const counts = useMemo(() => ({
+        all: appointments.length,
+        pending: appointments.filter(
+            (a) => a.appointment_status === "pending"
+        ).length,
+        confirmed: appointments.filter(
+            (a) => a.appointment_status === "confirmed"
+        ).length,
+        completed: appointments.filter(
+            (a) => a.appointment_status === "completed"
+        ).length,
+        cancelled: appointments.filter(
+            (a) => a.appointment_status === "cancelled"
+        ).length
+    }), [appointments]);
+
+    // SEARCH + FILTER
+    const filteredAppointments = useMemo(() => {
+        const value = search.toLowerCase().trim();
+
+        return appointments.filter((appointment) => {
+
+            const matchesFilter =
+                activeFilter === "all" ||
+                appointment.appointment_status === activeFilter;
+
+            const matchesSearch = [
+                appointment.patient_name,
+                appointment.health_id,
+                appointment.patient_email,
+                appointment.patient_phone,
+                appointment.reason,
+                appointment.appointment_id
+            ].some((field) =>
+                String(field || "").toLowerCase().includes(value)
+            );
+
+            return matchesFilter && matchesSearch;
+        });
+
+    }, [appointments, search, activeFilter]);
+
+    const filters = [
+        { key: "all", label: "All" },
+        { key: "pending", label: "Pending" },
+        { key: "confirmed", label: "Confirmed" },
+        { key: "completed", label: "Completed" },
+        { key: "cancelled", label: "Cancelled" }
+    ];
+
+    return (
+        <DoctorLayout>
+
+            <div className="space-y-6">
+
+                {/* PAGE HEADER */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div>
+                        <h1 className="text-2xl font-bold text-[#092b65]">
+                            Appointments
+                        </h1>
+
+                        <p className="mt-1 text-sm text-gray-500">
+                            Manage patient appointments and consultation schedules.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={fetchAppointments}
+                        disabled={loading}
+                        className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                    >
+                        <RefreshCw
+                            size={18}
+                            className={loading ? "animate-spin" : ""}
+                        />
+                        Refresh
+                    </button>
+
+                </div>
+
+
+                {/* SUMMARY CARDS */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+                    <SummaryCard
+                        title="Total Appointments"
+                        value={counts.all}
+                        icon={<CalendarDays size={24} />}
+                        color="blue"
+                    />
+
+                    <SummaryCard
+                        title="Pending Requests"
+                        value={counts.pending}
+                        icon={<Clock size={24} />}
+                        color="yellow"
+                    />
+
+                    <SummaryCard
+                        title="Confirmed"
+                        value={counts.confirmed}
+                        icon={<CheckCircle size={24} />}
+                        color="green"
+                    />
+
+                    <SummaryCard
+                        title="Completed"
+                        value={counts.completed}
+                        icon={<Users size={24} />}
+                        color="purple"
+                    />
+
+                </div>
+
+
+                {/* SEARCH AND FILTERS */}
+                <div className="space-y-4 rounded-2xl border border-blue-50 bg-white p-4 shadow-sm">
+
+                    <div className="relative">
+
+                        <Search
+                            size={19}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search patient name, Health ID, phone or reason..."
+                            className="w-full rounded-xl border border-gray-100 bg-[#f5faff] py-3 pl-11 pr-4 text-sm outline-none transition focus:border-blue-200 focus:ring-2 focus:ring-blue-100"
+                        />
+
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+
+                        {filters.map((filter) => (
+
+                            <button
+                                key={filter.key}
+                                type="button"
+                                onClick={() => setActiveFilter(filter.key)}
+                                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                                    activeFilter === filter.key
+                                        ? "bg-blue-600 text-white shadow-sm"
+                                        : "bg-[#f5faff] text-gray-600 hover:bg-blue-50"
+                                }`}
+                            >
+                                {filter.label}
+
+                                <span className="ml-2 opacity-80">
+                                    {counts[filter.key]}
+                                </span>
+
+                            </button>
+
+                        ))}
+
+                    </div>
+
+                </div>
+
+
+                {/* APPOINTMENT LIST */}
+                <div>
+
+                    <div className="mb-4 flex items-center justify-between">
+
+                        <h2 className="text-lg font-bold text-[#092b65]">
+                            Patient Appointments
+                        </h2>
+
+                        <span className="text-sm text-gray-500">
+                            {loading
+                                ? "Loading..."
+                                : `${filteredAppointments.length} Appointments`
+                            }
+                        </span>
+
+                    </div>
+
+
+                    {/* LOADING */}
+                    {loading && (
+
+                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-blue-50 bg-white p-10">
+
+                            <Loader2
+                                size={32}
+                                className="animate-spin text-blue-600"
+                            />
+
+                            <p className="text-sm text-gray-500">
+                                Loading appointments...
+                            </p>
+
+                        </div>
+
+                    )}
+
+
+                    {/* ERROR */}
+                    {!loading && error && (
+
+                        <div className="rounded-2xl border border-red-100 bg-red-50 p-8 text-center">
+
+                            <AlertCircle
+                                size={35}
+                                className="mx-auto mb-3 text-red-500"
+                            />
+
+                            <h3 className="font-semibold text-red-700">
+                                Something went wrong
+                            </h3>
+
+                            <p className="mt-2 text-sm text-red-600">
+                                {error}
+                            </p>
+
+                            <button
+                                onClick={fetchAppointments}
+                                className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                            >
+                                Try Again
+                            </button>
+
+                        </div>
+
+                    )}
+
+
+                    {/* CARDS */}
+                    {!loading && !error && (
+
+                        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+
+                            {filteredAppointments.map((appointment) => {
+
+                                const status = appointment.appointment_status;
+                                const isUpdating =
+                                    updatingId === appointment.appointment_id;
+
+                                return (
+
+                                    <div
+                                        key={appointment.appointment_id}
+                                        className="rounded-2xl border border-blue-50 bg-white p-5 shadow-sm transition hover:border-blue-100 hover:shadow-md"
+                                    >
+
+                                        {/* PATIENT HEADER */}
+                                        <div className="flex items-start justify-between gap-3">
+
+                                            <div className="flex min-w-0 items-center gap-3">
+
+                                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-lg font-bold text-blue-600">
+                                                    {getInitials(appointment.patient_name)}
+                                                </div>
+
+                                                <div className="min-w-0">
+
+                                                    <h3 className="truncate font-bold text-[#092b65]">
+                                                        {appointment.patient_name || "Patient"}
+                                                    </h3>
+
+                                                    <p className="mt-1 text-sm text-blue-600">
+                                                        Appointment #{appointment.appointment_id}
+                                                    </p>
+
+                                                </div>
+
+                                            </div>
+
+                                            <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusStyle(status)}`}>
+                                                {status}
+                                            </span>
+
+                                        </div>
+
+
+                                        {/* DATE AND TIME */}
+                                        <div className="mt-5 grid grid-cols-2 gap-3">
+
+                                            <div className="rounded-xl bg-[#f5faff] p-3">
+
+                                                <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                    <CalendarDays size={15} />
+                                                    Appointment Date
+                                                </div>
+
+                                                <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                                    {formatDate(appointment.appointment_date)}
+                                                </p>
+
+                                            </div>
+
+                                            <div className="rounded-xl bg-[#f5faff] p-3">
+
+                                                <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                    <Clock size={15} />
+                                                    Appointment Time
+                                                </div>
+
+                                                <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                                    {formatTime(appointment.appointment_time)}
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+
+                                        {/* REASON */}
+                                        <div className="mt-3 rounded-xl bg-[#f5faff] p-3">
+
+                                            <p className="text-xs text-gray-500">
+                                                Appointment Reason
+                                            </p>
+
+                                            <p className="mt-1 text-sm font-medium text-[#092b65]">
+                                                {appointment.reason || "No reason provided"}
+                                            </p>
+
+                                        </div>
+
+
+                                        {/* ACTIONS */}
+                                        <div className="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedAppointment(appointment)}
+                                                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-blue-200 px-3 py-2.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                                            >
+                                                <Eye size={16} />
+                                                Details
+                                            </button>
+
+
+                                            {status === "pending" && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        disabled={isUpdating}
+                                                        onClick={() => handleStatusUpdate(
+                                                            appointment.appointment_id,
+                                                            "confirmed"
+                                                        )}
+                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+                                                    >
+                                                        {isUpdating
+                                                            ? <Loader2 size={16} className="animate-spin" />
+                                                            : <Check size={16} />
+                                                        }
+                                                        Accept
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        disabled={isUpdating}
+                                                        onClick={() => handleStatusUpdate(
+                                                            appointment.appointment_id,
+                                                            "cancelled"
+                                                        )}
+                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                                                    >
+                                                        <X size={16} />
+                                                        Reject
+                                                    </button>
+                                                </>
+                                            )}
+
+
+                                            {status === "confirmed" && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        disabled={isUpdating}
+                                                        onClick={() => handleStatusUpdate(
+                                                            appointment.appointment_id,
+                                                            "completed"
+                                                        )}
+                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+                                                    >
+                                                        <CheckCircle size={16} />
+                                                        Complete
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        disabled={isUpdating}
+                                                        onClick={() => handleStatusUpdate(
+                                                            appointment.appointment_id,
+                                                            "cancelled"
+                                                        )}
+                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                                                    >
+                                                        <XCircle size={16} />
+                                                        Cancel
+                                                    </button>
+                                                </>
+                                            )}
+
+                                        </div>
+
+                                    </div>
+
+                                );
+                            })}
+
+
+                            {/* EMPTY STATE */}
+                            {filteredAppointments.length === 0 && (
+
+                                <div className="rounded-2xl border border-blue-50 bg-white p-10 text-center xl:col-span-2">
+
+                                    <ClipboardList
+                                        size={42}
+                                        className="mx-auto mb-3 text-gray-300"
+                                    />
+
+                                    <h3 className="font-semibold text-[#092b65]">
+                                        No appointments found
+                                    </h3>
+
+                                    <p className="mt-2 text-sm text-gray-500">
+                                        {appointments.length === 0
+                                            ? "Patient appointments will appear here when they book an appointment with you."
+                                            : "Try changing your search or selected status filter."
+                                        }
+                                    </p>
+
+                                </div>
+
+                            )}
+
+                        </div>
+
+                    )}
+
+                </div>
+
+
+                {/* APPOINTMENT DETAILS MODAL */}
+                {selectedAppointment && (
+
+                    <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+                        onClick={() => setSelectedAppointment(null)}
+                    >
+
+                        <div
+                            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+
+                            {/* MODAL HEADER */}
+                            <div className="flex items-center justify-between bg-[#092b65] px-5 py-4">
+
+                                <div>
+                                    <h2 className="text-lg font-bold text-white">
+                                        Appointment Details
+                                    </h2>
+
+                                    <p className="mt-1 text-xs text-blue-100">
+                                        Appointment #{selectedAppointment.appointment_id}
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedAppointment(null)}
+                                    className="rounded-lg p-2 text-white transition hover:bg-white/10"
+                                >
+                                    <X size={20} />
+                                </button>
+
+                            </div>
+
+
+                            {/* MODAL BODY */}
+                            <div className="space-y-5 p-6">
+
+                                <div className="flex flex-col items-center text-center">
+
+                                    <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-bold text-[#092b65]">
+                                        {getInitials(selectedAppointment.patient_name)}
+                                    </div>
+
+                                    <h3 className="mt-3 text-xl font-bold text-[#092b65]">
+                                        {selectedAppointment.patient_name}
+                                    </h3>
+
+                                    <span className={`mt-2 rounded-full px-3 py-1 text-xs font-semibold capitalize ${getStatusStyle(selectedAppointment.appointment_status)}`}>
+                                        {selectedAppointment.appointment_status}
+                                    </span>
+
+                                </div>
+
+
+                                <div className="space-y-4">
+
+                                    <DetailRow
+                                        icon={<Hash size={18} />}
+                                        label="Health ID"
+                                        value={selectedAppointment.health_id}
+                                    />
+
+                                    <DetailRow
+                                        icon={<Mail size={18} />}
+                                        label="Email"
+                                        value={selectedAppointment.patient_email}
+                                    />
+
+                                    <DetailRow
+                                        icon={<Phone size={18} />}
+                                        label="Phone"
+                                        value={selectedAppointment.patient_phone}
+                                    />
+
+                                    <DetailRow
+                                        icon={<CalendarDays size={18} />}
+                                        label="Appointment Date"
+                                        value={formatDate(selectedAppointment.appointment_date)}
+                                    />
+
+                                    <DetailRow
+                                        icon={<Clock size={18} />}
+                                        label="Appointment Time"
+                                        value={formatTime(selectedAppointment.appointment_time)}
+                                    />
+
+                                    <DetailRow
+                                        icon={<ClipboardList size={18} />}
+                                        label="Reason"
+                                        value={selectedAppointment.reason}
+                                    />
+
+                                    <DetailRow
+                                        icon={<ClipboardList size={18} />}
+                                        label="Doctor Notes"
+                                        value={selectedAppointment.notes}
+                                    />
+
+                                </div>
+
+
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedAppointment(null)}
+                                    className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                                >
+                                    Close
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                )}
+
+            </div>
+
+        </DoctorLayout>
+    );
+}
+
+
+// SUMMARY CARD COMPONENT
+function SummaryCard({ title, value, icon, color }) {
+
+    const colors = {
+        blue: "bg-blue-100 text-blue-600",
+        yellow: "bg-yellow-100 text-yellow-600",
+        green: "bg-green-100 text-green-600",
+        purple: "bg-purple-100 text-purple-600"
+    };
+
+    return (
+        <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+
+            <div className={`rounded-xl p-3 ${colors[color]}`}>
+                {icon}
+            </div>
+
+            <div>
+                <p className="text-sm text-gray-500">
+                    {title}
+                </p>
+
+                <h2 className="mt-1 text-2xl font-bold text-[#092b65]">
+                    {value}
+                </h2>
+            </div>
+
+        </div>
+    );
+}
+
+
+// DETAIL ROW COMPONENT
+function DetailRow({ icon, label, value }) {
+
+    return (
+        <div className="flex items-start gap-3">
+
+            <div className="mt-0.5 shrink-0 text-blue-500">
+                {icon}
+            </div>
+
+            <div className="min-w-0">
+                <p className="text-xs text-gray-500">
+                    {label}
+                </p>
+
+                <p className="wrap-break-word font-semibold text-[#092b65]">
+                    {value || "Not available"}
+                </p>
+            </div>
+
+        </div>
+    );
+}
+
+export default DoctorAppointments;
