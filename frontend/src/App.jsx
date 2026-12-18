@@ -48,7 +48,6 @@ function App() {
         {/* DOCTOR PROTECTED ROUTE */}
         <Route element={<ProtectedRoute allowedRole="doctor" />}>
           <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
-
           <Route path="/doctor/patients" element={<MyPatients />} />
           <Route path="/doctor/appointments" element={<DoctorAppointments />} />
           <Route path="/doctor/medical-records" element={<DocMedicalRecords />} />
