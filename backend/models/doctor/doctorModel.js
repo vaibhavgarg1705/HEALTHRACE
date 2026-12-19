@@ -74,7 +74,7 @@ export const getDoctorAppointments = async (doctorId) => {
     const [rows] = await db.query(
         `SELECT
             a.appointment_id,
-            a.appointment_date,
+            DATE_FORMAT(a.appointment_date, '%Y-%m-%d') AS appointment_date,
             a.appointment_time,
             a.reason,
             a.appointment_status,
@@ -86,7 +86,7 @@ export const getDoctorAppointments = async (doctorId) => {
          JOIN patients p ON a.patient_id = p.patient_id
          JOIN users u ON p.user_id = u.user_id
          WHERE a.doctor_id = ?
-         ORDER BY a.appointment_date DESC, a.appointment_time DESC`,
+         ORDER BY a.appointment_date ASC, a.appointment_time ASC`,
         [doctorId]
     );
 

@@ -18,7 +18,6 @@ import myPatientRoutes from "./routes/doctor/mypatientRoutes.js";
 import doctorappointmentRoutes from "./routes/doctor/doctorAppointmentRoutes.js";
 import docMedicalRecordRoutes from "./routes/doctor/docmedicalrecordroutes.js";
 import prescriptionRoutes from "./routes/doctor/prescriptionRoutes.js";
-import docPatientRequestRoutes from "./routes/doctor/docPatientRequestRoutes.js";
 import doctorScheduleRoutes from "./routes/doctor/doctorScheduleRoutes.js";
 
 
@@ -37,12 +36,12 @@ app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reminders", reminderRoutes);
 app.use("/api/patient", settingRoutes);
 
+
+app.use("/api/doctor-panel/appointments", doctorappointmentRoutes);
 app.use("/api/doctor-panel", doctorPanelRoutes);
 app.use("/api/doctor-panel/my-patients", myPatientRoutes);
-app.use("/api/doctor-panel/appointments", doctorappointmentRoutes);
 app.use("/api/doctor-panel/medical-records", docMedicalRecordRoutes);
 app.use("/api/doctor-panel/prescriptions", prescriptionRoutes);
-app.use("/api/doctor-panel/patient-requests", docPatientRequestRoutes);
 app.use("/api/doctor-panel/schedule", doctorScheduleRoutes);
 
 app.get("/", (req, res) => {

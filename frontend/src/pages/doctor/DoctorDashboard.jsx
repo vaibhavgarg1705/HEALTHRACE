@@ -136,7 +136,7 @@ function DoctorDashboard() {
 
             const dashboardData = dashboardRes.data.data || {};
             const requestData = requestsRes.data.data || [];
-            const appointmentData = appointmentsRes.data.data || [];
+            const appointmentData = appointmentsRes.data.appointments || appointmentsRes.data.data || [];
 
             setStats({
                 totalPatients: dashboardData.totalPatients || 0,

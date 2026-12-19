@@ -7,7 +7,7 @@ export const getDoctorAppointments = async (doctorId) => {
             a.appointment_id,
             a.patient_id,
             a.doctor_id,
-            a.appointment_date,
+            DATE_FORMAT(a.appointment_date, '%Y-%m-%d') AS appointment_date,
             a.appointment_time,
             a.reason,
             a.appointment_status,
@@ -28,8 +28,8 @@ export const getDoctorAppointments = async (doctorId) => {
                 WHEN a.appointment_status = 'completed' THEN 3
                 ELSE 4
             END,
-            a.appointment_date DESC,
-            a.appointment_time DESC`,
+            a.appointment_date ASC,
+            a.appointment_time ASC`,
         [doctorId]
     );
 

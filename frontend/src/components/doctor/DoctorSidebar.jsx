@@ -21,7 +21,6 @@ function DoctorSidebar() {
         { name: "Appointments", icon: CalendarDays, path: "/doctor/appointments" },
         { name: "Medical Records", icon: FileText, path: "/doctor/medical-records" },
         { name: "Prescriptions", icon: ClipboardList, path: "/doctor/prescriptions" },
-        { name: "Patient Requests", icon: UserPlus, path: "/doctor/requests" },
         { name: "My Schedule", icon: Clock, path: "/doctor/schedule" }
     ];
 
@@ -52,10 +51,9 @@ function DoctorSidebar() {
                             to={item.path}
                             end={item.path === "/doctor-dashboard"}
                             className={({ isActive }) =>
-                                `w-full min-h-12 flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition ${
-                                    isActive
-                                        ? "bg-blue-600 text-white"
-                                        : "text-blue-100 hover:bg-blue-900"
+                                `w-full min-h-12 flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition ${isActive
+                                    ? "bg-blue-600 text-white"
+                                    : "text-blue-100 hover:bg-blue-900"
                                 }`
                             }
                         >
