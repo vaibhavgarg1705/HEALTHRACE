@@ -20,6 +20,8 @@ import DoctorAppointments from "./pages/doctor/DoctorAppointments";
 import DocMedicalRecords from "./pages/doctor/DocMedicalRecord";
 import Prescriptions from "./pages/doctor/Prescriptions";
 import MySchedule from "./pages/doctor/MySchedule";
+import DoctorProfile from "./pages/doctor/DoctorProfile";
+import DoctorSettings from "./pages/doctor/DoctorSettings";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
@@ -52,6 +54,8 @@ function App() {
           <Route path="/doctor/medical-records" element={<DocMedicalRecords />} />
           <Route path="/doctor/prescriptions" element={<Prescriptions />} />
           <Route path="/doctor/schedule" element={<MySchedule />} />
+          <Route path="/doctor/profile" element={<DoctorProfile />} />
+          <Route path="/doctor/settings" element={<DoctorSettings />} />
         </Route>
 
       </Routes>

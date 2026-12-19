@@ -9,7 +9,6 @@ import {
     CalendarDays,
     FileText,
     ClipboardList,
-    UserPlus,
     Clock
 } from "lucide-react";
 
@@ -25,7 +24,13 @@ function DoctorSidebar() {
     ];
 
     return (
-        <aside className="hidden md:flex w-60 shrink-0 min-h-screen bg-[#092b65] text-white flex-col px-4 py-5">
+        <aside className="
+            hidden md:flex w-60 shrink-0 min-h-screen
+            bg-[#092b65] dark:bg-slate-900
+            text-white flex-col px-4 py-5
+            border-r border-transparent dark:border-slate-800
+            transition-colors duration-300
+        ">
 
             {/* LOGO */}
             <div className="flex items-center gap-2 mb-10 mt-1 px-1">
@@ -53,7 +58,7 @@ function DoctorSidebar() {
                             className={({ isActive }) =>
                                 `w-full min-h-12 flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition ${isActive
                                     ? "bg-blue-600 text-white"
-                                    : "text-blue-100 hover:bg-blue-900"
+                                    : "text-blue-100 hover:bg-blue-900 dark:hover:bg-slate-800"
                                 }`
                             }
                         >
@@ -68,9 +73,11 @@ function DoctorSidebar() {
             {/* FOOTER */}
             <div className="mt-7 text-center text-sm text-blue-200">
                 <HeartPulse className="mx-auto mb-2 text-blue-500" size={22} />
+
                 <p className="font-semibold text-blue-400">
                     Care with Trust.
                 </p>
+
                 <p>Health with Technology.</p>
             </div>
 

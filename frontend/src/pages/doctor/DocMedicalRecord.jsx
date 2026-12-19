@@ -133,7 +133,6 @@ function DocMedicalRecords() {
     const formatDate = (date) => {
         if (!date) return "Date unavailable";
 
-        // SQL DATE ko timezone shift ke bina format karo.
         const value = String(date).slice(0, 10);
         const parsedDate = new Date(`${value}T00:00:00`);
 
@@ -150,11 +149,11 @@ function DocMedicalRecords() {
 
     const getTypeStyle = (type) => {
         const styles = {
-            lab_report: "bg-blue-100 text-blue-700",
-            scan: "bg-purple-100 text-purple-700",
-            diagnosis: "bg-yellow-100 text-yellow-700",
-            prescription: "bg-green-100 text-green-700",
-            other: "bg-gray-100 text-gray-700"
+            lab_report: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+            scan: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+            diagnosis: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300",
+            prescription: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+            other: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
         };
 
         return styles[type] || styles.other;
@@ -201,6 +200,14 @@ function DocMedicalRecords() {
         { key: "other", label: "Other" }
     ];
 
+    const cardStyle = "rounded-2xl border border-blue-50 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition-colors duration-300";
+
+    const headingStyle = "font-bold text-[#092b65] dark:text-slate-100";
+
+    const mutedStyle = "text-gray-500 dark:text-slate-400";
+
+    const inputStyle = "w-full rounded-xl border border-gray-100 dark:border-slate-600 bg-[#f5faff] dark:bg-slate-900 text-gray-800 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900";
+
     return (
         <DoctorLayout>
             <div className="space-y-6">
@@ -208,11 +215,11 @@ function DocMedicalRecords() {
                 {/* PAGE HEADER */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-[#092b65]">
+                        <h1 className="text-2xl font-bold text-[#092b65] dark:text-white">
                             Medical Records
                         </h1>
 
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className={`mt-1 text-sm ${mutedStyle}`}>
                             Search patients and view their medical history and reports.
                         </p>
                     </div>
@@ -237,13 +244,13 @@ function DocMedicalRecords() {
 
                 {/* ERROR */}
                 {error && (
-                    <div className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">
+                    <div className="flex items-center justify-between rounded-xl border border-red-100 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-600 dark:text-red-300">
                         <span>{error}</span>
 
                         <button
                             type="button"
                             onClick={() => setError("")}
-                            className="rounded-lg p-1 hover:bg-red-100"
+                            className="rounded-lg p-1 hover:bg-red-100 dark:hover:bg-red-900"
                         >
                             <X size={17} />
                         </button>
@@ -275,13 +282,13 @@ function DocMedicalRecords() {
                 </div>
 
                 {/* SEARCH AND PATIENT SELECTION */}
-                <div className="space-y-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+                <div className={`${cardStyle} space-y-4 p-5`}>
                     <div>
-                        <h2 className="font-bold text-[#092b65]">
+                        <h2 className={headingStyle}>
                             Find Patient
                         </h2>
 
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className={`mt-1 text-sm ${mutedStyle}`}>
                             Search by patient name or Health ID to access medical records.
                         </p>
                     </div>
@@ -289,7 +296,7 @@ function DocMedicalRecords() {
                     <div className="relative">
                         <Search
                             size={19}
-                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500"
                         />
 
                         <input
@@ -298,14 +305,14 @@ function DocMedicalRecords() {
                                 handleSearchChange(e.target.value)
                             }
                             placeholder="Search patient name or Health ID..."
-                            className="w-full rounded-xl border border-gray-100 bg-[#f5faff] py-3 pl-11 pr-11 text-sm outline-none transition focus:border-blue-200 focus:ring-2 focus:ring-blue-100"
+                            className={`${inputStyle} pl-11 pr-11`}
                         />
 
                         {search && (
                             <button
                                 type="button"
                                 onClick={clearSearch}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-white"
                             >
                                 <X size={17} />
                             </button>
@@ -313,7 +320,7 @@ function DocMedicalRecords() {
                     </div>
 
                     {loadingPatients ? (
-                        <div className="flex items-center justify-center gap-2 py-6 text-sm text-gray-500">
+                        <div className={`flex items-center justify-center gap-2 py-6 text-sm ${mutedStyle}`}>
                             <Loader2
                                 size={19}
                                 className="animate-spin text-blue-600"
@@ -321,19 +328,19 @@ function DocMedicalRecords() {
                             Loading patients...
                         </div>
                     ) : filteredPatients.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-gray-200 py-8 text-center">
+                        <div className="rounded-xl border border-dashed border-gray-200 dark:border-slate-700 py-8 text-center">
                             <UserRound
                                 size={32}
-                                className="mx-auto mb-2 text-gray-300"
+                                className="mx-auto mb-2 text-gray-300 dark:text-slate-600"
                             />
 
-                            <p className="font-semibold text-gray-600">
+                            <p className="font-semibold text-gray-600 dark:text-slate-300">
                                 {patients.length === 0
                                     ? "No connected patients"
                                     : "No patients found"}
                             </p>
 
-                            <p className="mt-1 text-xs text-gray-400">
+                            <p className={`mt-1 text-xs ${mutedStyle}`}>
                                 {patients.length === 0
                                     ? "Connected patients will appear here."
                                     : "Try another name or Health ID."}
@@ -342,7 +349,7 @@ function DocMedicalRecords() {
                     ) : (
                         <div>
                             <div className="mb-3 flex items-center justify-between">
-                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-slate-500">
                                     Patients ({filteredPatients.length})
                                 </p>
 
@@ -350,7 +357,7 @@ function DocMedicalRecords() {
                                     <button
                                         type="button"
                                         onClick={clearSearch}
-                                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                                        className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
                                     >
                                         Clear selection
                                     </button>
@@ -373,21 +380,21 @@ function DocMedicalRecords() {
                                                 )
                                             }
                                             className={`rounded-xl border p-4 text-left transition ${isSelected
-                                                    ? "border-blue-300 bg-blue-50 shadow-sm"
-                                                    : "border-gray-100 bg-[#f9fbff] hover:border-blue-200 hover:bg-blue-50/50"
+                                                    ? "border-blue-300 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/50 shadow-sm"
+                                                    : "border-gray-100 dark:border-slate-700 bg-[#f9fbff] dark:bg-slate-900 hover:border-blue-200 hover:bg-blue-50/50 dark:hover:bg-slate-700"
                                                 }`}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#092b65]">
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-950 text-[#092b65] dark:text-blue-300">
                                                     <UserRound size={20} />
                                                 </div>
 
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-bold text-[#092b65]">
+                                                    <p className="truncate text-sm font-bold text-[#092b65] dark:text-slate-100">
                                                         {patient.full_name}
                                                     </p>
 
-                                                    <p className="mt-1 truncate text-xs text-gray-500">
+                                                    <p className={`mt-1 truncate text-xs ${mutedStyle}`}>
                                                         {patient.health_id || "Health ID unavailable"}
                                                     </p>
                                                 </div>
@@ -408,24 +415,24 @@ function DocMedicalRecords() {
 
                 {/* SELECTED PATIENT */}
                 {selectedPatientData && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-blue-600">
                                 <UserRound size={23} />
                             </div>
 
                             <div>
-                                <p className="font-bold text-[#092b65]">
+                                <p className="font-bold text-[#092b65] dark:text-slate-100">
                                     {selectedPatientData.full_name}
                                 </p>
 
-                                <p className="mt-1 text-xs text-gray-500">
+                                <p className={`mt-1 text-xs ${mutedStyle}`}>
                                     Health ID: {selectedPatientData.health_id || "N/A"}
                                 </p>
                             </div>
                         </div>
 
-                        <span className="w-fit rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-blue-700">
+                        <span className="w-fit rounded-full bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
                             {records.length} Records
                         </span>
                     </div>
@@ -435,11 +442,11 @@ function DocMedicalRecords() {
                 <div className="space-y-4">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h2 className="text-lg font-bold text-[#092b65]">
+                            <h2 className={`text-lg ${headingStyle}`}>
                                 Patient Medical History
                             </h2>
 
-                            <p className="mt-1 text-sm text-gray-500">
+                            <p className={`mt-1 text-sm ${mutedStyle}`}>
                                 {selectedPatient
                                     ? "Medical reports and documents uploaded by this patient."
                                     : "Select a patient to view their medical history."}
@@ -447,7 +454,7 @@ function DocMedicalRecords() {
                         </div>
 
                         {selectedPatient && (
-                            <span className="text-sm text-gray-500">
+                            <span className={`text-sm ${mutedStyle}`}>
                                 {filteredRecords.length} Records
                             </span>
                         )}
@@ -455,7 +462,7 @@ function DocMedicalRecords() {
 
                     {/* RECORD TYPE FILTERS */}
                     {selectedPatient && records.length > 0 && (
-                        <div className="flex flex-wrap gap-2 rounded-2xl border border-blue-50 bg-white p-4 shadow-sm">
+                        <div className={`${cardStyle} flex flex-wrap gap-2 p-4`}>
                             {filters.map((filter) => (
                                 <button
                                     key={filter.key}
@@ -463,7 +470,7 @@ function DocMedicalRecords() {
                                     onClick={() => setActiveType(filter.key)}
                                     className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${activeType === filter.key
                                             ? "bg-blue-600 text-white shadow-sm"
-                                            : "bg-[#f5faff] text-gray-600 hover:bg-blue-50"
+                                            : "bg-[#f5faff] dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-600"
                                         }`}
                                 >
                                     {filter.label}
@@ -478,45 +485,45 @@ function DocMedicalRecords() {
                     )}
 
                     {!selectedPatient ? (
-                        <div className="rounded-2xl border border-blue-50 bg-white py-20 text-center shadow-sm">
+                        <div className={`${cardStyle} py-20 text-center`}>
                             <FolderOpen
                                 size={42}
-                                className="mx-auto mb-3 text-gray-300"
+                                className="mx-auto mb-3 text-gray-300 dark:text-slate-600"
                             />
 
-                            <h3 className="font-semibold text-[#092b65]">
+                            <h3 className={headingStyle}>
                                 Search and Select a Patient
                             </h3>
 
-                            <p className="mx-auto mt-2 max-w-md px-4 text-sm text-gray-500">
+                            <p className={`mx-auto mt-2 max-w-md px-4 text-sm ${mutedStyle}`}>
                                 Select a connected patient above to view their medical records and uploaded files.
                             </p>
                         </div>
                     ) : loadingRecords ? (
-                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-blue-50 bg-white p-10">
+                        <div className={`${cardStyle} flex min-h-64 flex-col items-center justify-center gap-3 p-10`}>
                             <Loader2
                                 size={30}
                                 className="animate-spin text-blue-600"
                             />
 
-                            <p className="text-sm text-gray-500">
+                            <p className={`text-sm ${mutedStyle}`}>
                                 Loading medical records...
                             </p>
                         </div>
                     ) : filteredRecords.length === 0 ? (
-                        <div className="rounded-2xl border border-blue-50 bg-white py-16 text-center shadow-sm">
+                        <div className={`${cardStyle} py-16 text-center`}>
                             <FolderOpen
                                 size={42}
-                                className="mx-auto mb-3 text-gray-300"
+                                className="mx-auto mb-3 text-gray-300 dark:text-slate-600"
                             />
 
-                            <h3 className="font-semibold text-[#092b65]">
+                            <h3 className="font-semibold text-[#092b65] dark:text-slate-100">
                                 {records.length === 0
                                     ? "No medical records found"
                                     : "No records in this category"}
                             </h3>
 
-                            <p className="mt-2 text-sm text-gray-500">
+                            <p className={`mt-2 text-sm ${mutedStyle}`}>
                                 {records.length === 0
                                     ? "This patient has not uploaded any medical records yet."
                                     : "Try selecting another record category."}
@@ -527,11 +534,11 @@ function DocMedicalRecords() {
                             {filteredRecords.map((record) => (
                                 <div
                                     key={record.record_id}
-                                    className="rounded-2xl border border-blue-50 bg-white p-5 shadow-sm transition hover:border-blue-100 hover:shadow-md"
+                                    className={`${cardStyle} p-5 transition hover:border-blue-100 dark:hover:border-slate-600 hover:shadow-md`}
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-300">
                                                 {record.record_type === "scan" ? (
                                                     <FileImage size={22} />
                                                 ) : record.record_type === "diagnosis" ? (
@@ -542,7 +549,7 @@ function DocMedicalRecords() {
                                             </div>
 
                                             <div className="min-w-0">
-                                                <h3 className="wrap-break-word font-bold text-[#092b65]">
+                                                <h3 className="wrap-break-word font-bold text-[#092b65] dark:text-slate-100">
                                                     {record.record_title || "Untitled Record"}
                                                 </h3>
 
@@ -553,7 +560,7 @@ function DocMedicalRecords() {
                                                         {(record.record_type || "other").replace("_", " ")}
                                                     </span>
 
-                                                    <span className="flex items-center gap-1 text-xs text-gray-500">
+                                                    <span className={`flex items-center gap-1 text-xs ${mutedStyle}`}>
                                                         <CalendarDays size={13} />
                                                         {formatDate(record.record_date)}
                                                     </span>
@@ -575,12 +582,12 @@ function DocMedicalRecords() {
                                     </div>
 
                                     {record.description && (
-                                        <div className="mt-4 rounded-xl bg-[#f5faff] p-4">
-                                            <p className="text-xs font-semibold text-gray-500">
+                                        <div className="mt-4 rounded-xl bg-[#f5faff] dark:bg-slate-900 p-4">
+                                            <p className="text-xs font-semibold text-gray-500 dark:text-slate-400">
                                                 DESCRIPTION
                                             </p>
 
-                                            <p className="mt-2 text-sm leading-6 text-gray-600">
+                                            <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">
                                                 {record.description}
                                             </p>
                                         </div>
@@ -597,21 +604,23 @@ function DocMedicalRecords() {
 
 function SummaryCard({ title, value, icon, color }) {
     const colors = {
-        blue: "bg-blue-100 text-blue-600",
-        purple: "bg-purple-100 text-purple-600",
-        green: "bg-green-100 text-green-600"
+        blue: "bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-300",
+        purple: "bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-300",
+        green: "bg-green-100 dark:bg-green-950 text-green-600 dark:text-green-300"
     };
 
     return (
-        <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-4 rounded-2xl border border-blue-50 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm transition-colors duration-300">
             <div className={`rounded-xl p-3 ${colors[color]}`}>
                 {icon}
             </div>
 
             <div>
-                <p className="text-sm text-gray-500">{title}</p>
+                <p className="text-sm text-gray-500 dark:text-slate-400">
+                    {title}
+                </p>
 
-                <h2 className="mt-1 text-2xl font-bold text-[#092b65]">
+                <h2 className="mt-1 text-2xl font-bold text-[#092b65] dark:text-slate-100">
                     {value}
                 </h2>
             </div>

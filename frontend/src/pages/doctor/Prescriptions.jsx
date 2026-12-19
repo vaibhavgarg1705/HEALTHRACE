@@ -14,7 +14,6 @@ import {
     RefreshCw,
     ClipboardList,
     Users,
-    CheckCircle,
     Loader2
 } from "lucide-react";
 
@@ -28,6 +27,21 @@ const emptyMedicine = {
     duration: "",
     instructions: ""
 };
+
+const cardClass =
+    "rounded-2xl border border-blue-50 bg-white shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-800";
+
+const headingClass =
+    "font-bold text-[#092b65] dark:text-slate-100";
+
+const mutedClass =
+    "text-gray-500 dark:text-slate-400";
+
+const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-[#f9fbff] px-3 py-3 text-sm text-gray-700 outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-900";
+
+const labelClass =
+    "mb-2 block text-sm font-semibold text-[#092b65] dark:text-slate-200";
 
 function Prescriptions() {
     const [patients, setPatients] = useState([]);
@@ -195,14 +209,30 @@ function Prescriptions() {
         }
     };
 
+    // Patient-wise prescription filtering.
+    // One patient can have multiple prescriptions, so all matches are shown.
     const filteredPrescriptions = useMemo(() => {
+        // Latest prescription first
+        const sorted = [...prescriptions].sort((a, b) => {
+            const dateA = String(a.prescription_date || "").slice(0, 10);
+            const dateB = String(b.prescription_date || "").slice(0, 10);
+
+            return dateB.localeCompare(dateA);
+        });
+
         const value = search.toLowerCase().trim();
 
-        return prescriptions.filter((item) => (
+        // Default: show only the latest prescription
+        if (!value) {
+            return sorted.slice(0, 1);
+        }
+
+        // Search: show all matching prescriptions
+        return sorted.filter((item) =>
             item.patient_name?.toLowerCase().includes(value) ||
-            item.diagnosis?.toLowerCase().includes(value) ||
-            item.health_id?.toLowerCase().includes(value)
-        ));
+            item.health_id?.toLowerCase().includes(value) ||
+            item.diagnosis?.toLowerCase().includes(value)
+        );
     }, [prescriptions, search]);
 
     const totalMedicines = prescriptions.reduce(
@@ -225,12 +255,6 @@ function Prescriptions() {
             });
     };
 
-    const inputClass =
-        "w-full rounded-xl border border-gray-200 bg-[#f9fbff] px-3 py-3 text-sm text-gray-700 outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100";
-
-    const labelClass =
-        "mb-2 block text-sm font-semibold text-[#092b65]";
-
     return (
         <DoctorLayout>
             <div className="space-y-6">
@@ -238,11 +262,11 @@ function Prescriptions() {
                 {/* PAGE HEADER */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-[#092b65]">
+                        <h1 className="text-2xl font-bold text-[#092b65] dark:text-slate-100">
                             Prescriptions
                         </h1>
 
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className={`mt-1 text-sm ${mutedClass}`}>
                             Create prescriptions and manage your treatment history.
                         </p>
                     </div>
@@ -280,13 +304,13 @@ function Prescriptions() {
 
                 {/* ALERTS */}
                 {error && (
-                    <div className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">
+                    <div className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
                         <span>{error}</span>
 
                         <button
                             type="button"
                             onClick={() => setError("")}
-                            className="rounded-lg p-1 hover:bg-red-100"
+                            className="rounded-lg p-1 hover:bg-red-100 dark:hover:bg-red-900/40"
                         >
                             <X size={17} />
                         </button>
@@ -294,13 +318,13 @@ function Prescriptions() {
                 )}
 
                 {success && (
-                    <div className="flex items-center justify-between rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">
+                    <div className="flex items-center justify-between rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900/50 dark:bg-green-950/40 dark:text-green-300">
                         <span>{success}</span>
 
                         <button
                             type="button"
                             onClick={() => setSuccess("")}
-                            className="rounded-lg p-1 hover:bg-green-100"
+                            className="rounded-lg p-1 hover:bg-green-100 dark:hover:bg-green-900/40"
                         >
                             <X size={17} />
                         </button>
@@ -332,13 +356,13 @@ function Prescriptions() {
                 </div>
 
                 {/* SEARCH SECTION */}
-                <div className="space-y-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+                <div className={`${cardClass} space-y-4 p-5`}>
                     <div>
-                        <h2 className="font-bold text-[#092b65]">
+                        <h2 className={headingClass}>
                             Search Prescriptions
                         </h2>
 
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className={`mt-1 text-sm ${mutedClass}`}>
                             Find prescriptions using patient name, Health ID or diagnosis.
                         </p>
                     </div>
@@ -346,32 +370,49 @@ function Prescriptions() {
                     <div className="relative">
                         <Search
                             size={19}
-                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500"
                         />
 
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search patient name, Health ID or diagnosis..."
-                            className="w-full rounded-xl border border-gray-100 bg-[#f5faff] py-3 pl-11 pr-4 text-sm outline-none transition focus:border-blue-200 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-xl border border-gray-100 bg-[#f5faff] py-3 pl-11 pr-11 text-sm text-gray-700 outline-none transition focus:border-blue-200 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-900"
                         />
+
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch("")}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-gray-700 dark:text-slate-500 dark:hover:text-white"
+                                title="Clear search"
+                            >
+                                <X size={17} />
+                            </button>
+                        )}
                     </div>
+
+                    {search.trim() && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400">
+                            Showing {filteredPrescriptions.length} matching prescription(s).
+                        </p>
+                    )}
                 </div>
 
                 {/* PRESCRIPTION HISTORY */}
                 <div>
                     <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h2 className="text-lg font-bold text-[#092b65]">
+                            <h2 className="text-lg font-bold text-[#092b65] dark:text-slate-100">
                                 Prescription History
                             </h2>
 
-                            <p className="mt-1 text-sm text-gray-500">
+                            <p className={`mt-1 text-sm ${mutedClass}`}>
                                 Previously created prescriptions and treatment details.
                             </p>
                         </div>
 
-                        <span className="text-sm text-gray-500">
+                        <span className={`text-sm ${mutedClass}`}>
                             {loading
                                 ? "Loading..."
                                 : `${filteredPrescriptions.length} Prescriptions`}
@@ -379,13 +420,13 @@ function Prescriptions() {
                     </div>
 
                     {loading ? (
-                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-blue-50 bg-white p-10">
+                        <div className={`${cardClass} flex min-h-64 flex-col items-center justify-center gap-3 p-10`}>
                             <Loader2
                                 size={30}
                                 className="animate-spin text-blue-600"
                             />
 
-                            <p className="text-sm text-gray-500">
+                            <p className={`text-sm ${mutedClass}`}>
                                 Loading prescriptions...
                             </p>
                         </div>
@@ -394,77 +435,75 @@ function Prescriptions() {
                             {filteredPrescriptions.map((item) => (
                                 <div
                                     key={item.prescription_id}
-                                    className="rounded-2xl border border-blue-50 bg-white p-5 shadow-sm transition hover:border-blue-100 hover:shadow-md"
+                                    className={`${cardClass} p-5 transition hover:border-blue-100 hover:shadow-md dark:hover:border-slate-600`}
                                 >
                                     {/* PATIENT HEADER */}
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
+                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
                                                 <UserRound size={24} />
                                             </div>
 
                                             <div className="min-w-0">
-                                                <h3 className="truncate font-bold text-[#092b65]">
+                                                <h3 className="truncate font-bold text-[#092b65] dark:text-slate-100">
                                                     {item.patient_name || "Patient"}
                                                 </h3>
 
-                                                <p className="mt-1 text-xs text-blue-600">
+                                                <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">
                                                     Prescription #{item.prescription_id}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        <span className="shrink-0 rounded-full bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-700">
+                                        <span className="shrink-0 rounded-full bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-950 dark:text-green-300">
                                             Prescribed
                                         </span>
                                     </div>
 
                                     {/* DIAGNOSIS */}
-                                    <div className="mt-5 rounded-xl bg-[#f5faff] p-4">
-                                        <p className="text-xs font-semibold text-gray-500">
+                                    <div className="mt-5 rounded-xl bg-[#f5faff] p-4 dark:bg-slate-900">
+                                        <p className={`text-xs font-semibold ${mutedClass}`}>
                                             DIAGNOSIS
                                         </p>
 
-                                        <p className="mt-1 font-semibold text-[#092b65]">
+                                        <p className="mt-1 font-semibold text-[#092b65] dark:text-slate-100">
                                             {item.diagnosis}
                                         </p>
                                     </div>
 
                                     {/* DETAILS */}
                                     <div className="mt-3 grid grid-cols-2 gap-3">
-                                        <div className="rounded-xl bg-[#f5faff] p-3">
-                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                        <div className="rounded-xl bg-[#f5faff] p-3 dark:bg-slate-900">
+                                            <div className={`flex items-center gap-2 text-xs ${mutedClass}`}>
                                                 <CalendarDays size={14} />
                                                 Prescription Date
                                             </div>
 
-                                            <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                            <p className="mt-1 text-sm font-semibold text-[#092b65] dark:text-slate-100">
                                                 {formatDate(item.prescription_date)}
                                             </p>
                                         </div>
 
-                                        <div className="rounded-xl bg-[#f5faff] p-3">
-                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                        <div className="rounded-xl bg-[#f5faff] p-3 dark:bg-slate-900">
+                                            <div className={`flex items-center gap-2 text-xs ${mutedClass}`}>
                                                 <Pill size={14} />
                                                 Medicines
                                             </div>
 
-                                            <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                            <p className="mt-1 text-sm font-semibold text-[#092b65] dark:text-slate-100">
                                                 {Number(item.medicine_count || 0)} Medicines
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="mt-3 flex items-center justify-between gap-3">
-                                        <p className="truncate text-xs text-gray-500">
+                                        <p className={`truncate text-xs ${mutedClass}`}>
                                             Health ID: {item.health_id || "N/A"}
                                         </p>
 
                                         <button
                                             type="button"
-                                            onClick={() =>
-                                                openPrescription(item.prescription_id)
-                                            }
+                                            onClick={() => openPrescription(item.prescription_id)}
                                             className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                                         >
                                             <Eye size={16} />
@@ -475,17 +514,17 @@ function Prescriptions() {
                             ))}
 
                             {filteredPrescriptions.length === 0 && (
-                                <div className="rounded-2xl border border-blue-50 bg-white py-16 text-center xl:col-span-2">
+                                <div className={`${cardClass} py-16 text-center xl:col-span-2`}>
                                     <ClipboardList
                                         size={42}
-                                        className="mx-auto mb-3 text-gray-300"
+                                        className="mx-auto mb-3 text-gray-300 dark:text-slate-600"
                                     />
 
-                                    <h3 className="font-semibold text-[#092b65]">
+                                    <h3 className="font-semibold text-[#092b65] dark:text-slate-100">
                                         No prescriptions found
                                     </h3>
 
-                                    <p className="mt-2 text-sm text-gray-500">
+                                    <p className={`mt-2 text-sm ${mutedClass}`}>
                                         {prescriptions.length === 0
                                             ? "Create your first prescription for a connected patient."
                                             : "Try changing your search."}
@@ -498,10 +537,10 @@ function Prescriptions() {
 
                 {/* CREATE PRESCRIPTION MODAL */}
                 {showForm && (
-                    <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/50 p-3">
-                        <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                    <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/60 p-3">
+                        <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-800">
 
-                            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-[#092b65] p-5">
+                            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-[#092b65] p-5 dark:border-slate-700">
                                 <div>
                                     <h2 className="text-lg font-bold text-white">
                                         Create Prescription
@@ -620,14 +659,14 @@ function Prescriptions() {
                                 </div>
 
                                 {/* MEDICINES */}
-                                <div className="rounded-2xl border border-blue-100 bg-[#fbfdff] p-4">
+                                <div className="rounded-2xl border border-blue-100 bg-[#fbfdff] p-4 dark:border-slate-700 dark:bg-slate-900">
                                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
-                                            <h3 className="font-bold text-[#092b65]">
+                                            <h3 className="font-bold text-[#092b65] dark:text-slate-100">
                                                 Prescribed Medicines
                                             </h3>
 
-                                            <p className="mt-1 text-xs text-gray-500">
+                                            <p className={`mt-1 text-xs ${mutedClass}`}>
                                                 Add one or more medicines.
                                             </p>
                                         </div>
@@ -646,10 +685,10 @@ function Prescriptions() {
                                         {form.medicines.map((medicine, index) => (
                                             <div
                                                 key={index}
-                                                className="rounded-xl border border-gray-100 bg-white p-4"
+                                                className="rounded-xl border border-gray-100 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
                                             >
                                                 <div className="mb-4 flex items-center justify-between">
-                                                    <p className="text-sm font-bold text-[#092b65]">
+                                                    <p className="text-sm font-bold text-[#092b65] dark:text-slate-100">
                                                         Medicine {index + 1}
                                                     </p>
 
@@ -657,7 +696,7 @@ function Prescriptions() {
                                                         <button
                                                             type="button"
                                                             onClick={() => removeMedicine(index)}
-                                                            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
+                                                            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 dark:hover:bg-red-950/40"
                                                         >
                                                             <Trash2 size={16} />
                                                         </button>
@@ -673,11 +712,7 @@ function Prescriptions() {
                                                         <input
                                                             value={medicine.medicine_name}
                                                             onChange={(e) =>
-                                                                updateMedicine(
-                                                                    index,
-                                                                    "medicine_name",
-                                                                    e.target.value
-                                                                )
+                                                                updateMedicine(index, "medicine_name", e.target.value)
                                                             }
                                                             placeholder="e.g. Paracetamol"
                                                             className={inputClass}
@@ -692,11 +727,7 @@ function Prescriptions() {
                                                         <input
                                                             value={medicine.dosage}
                                                             onChange={(e) =>
-                                                                updateMedicine(
-                                                                    index,
-                                                                    "dosage",
-                                                                    e.target.value
-                                                                )
+                                                                updateMedicine(index, "dosage", e.target.value)
                                                             }
                                                             placeholder="e.g. 500mg"
                                                             className={inputClass}
@@ -711,11 +742,7 @@ function Prescriptions() {
                                                         <input
                                                             value={medicine.frequency}
                                                             onChange={(e) =>
-                                                                updateMedicine(
-                                                                    index,
-                                                                    "frequency",
-                                                                    e.target.value
-                                                                )
+                                                                updateMedicine(index, "frequency", e.target.value)
                                                             }
                                                             placeholder="e.g. Twice daily"
                                                             className={inputClass}
@@ -730,11 +757,7 @@ function Prescriptions() {
                                                         <input
                                                             value={medicine.duration}
                                                             onChange={(e) =>
-                                                                updateMedicine(
-                                                                    index,
-                                                                    "duration",
-                                                                    e.target.value
-                                                                )
+                                                                updateMedicine(index, "duration", e.target.value)
                                                             }
                                                             placeholder="e.g. 5 days"
                                                             className={inputClass}
@@ -749,11 +772,7 @@ function Prescriptions() {
                                                         <input
                                                             value={medicine.instructions}
                                                             onChange={(e) =>
-                                                                updateMedicine(
-                                                                    index,
-                                                                    "instructions",
-                                                                    e.target.value
-                                                                )
+                                                                updateMedicine(index, "instructions", e.target.value)
                                                             }
                                                             placeholder="e.g. After food"
                                                             className={inputClass}
@@ -781,11 +800,11 @@ function Prescriptions() {
                                     />
                                 </div>
 
-                                <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
+                                <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-4 dark:border-slate-700 sm:flex-row sm:justify-end">
                                     <button
                                         type="button"
                                         onClick={() => setShowForm(false)}
-                                        className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                                        className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                                     >
                                         Cancel
                                     </button>
@@ -796,10 +815,7 @@ function Prescriptions() {
                                         className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
                                     >
                                         {saving ? (
-                                            <Loader2
-                                                size={17}
-                                                className="animate-spin"
-                                            />
+                                            <Loader2 size={17} className="animate-spin" />
                                         ) : (
                                             <FileText size={17} />
                                         )}
@@ -815,11 +831,11 @@ function Prescriptions() {
                 {/* PRESCRIPTION DETAILS MODAL */}
                 {selectedPrescription && (
                     <div
-                        className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/50 p-3"
+                        className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/60 p-3"
                         onClick={() => setSelectedPrescription(null)}
                     >
                         <div
-                            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-800"
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div className="flex items-center justify-between bg-[#092b65] p-5">
@@ -844,21 +860,21 @@ function Prescriptions() {
 
                             <div className="space-y-5 p-5">
                                 {/* PATIENT */}
-                                <div className="flex items-center gap-3 rounded-xl bg-blue-50 p-4">
-                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600">
+                                <div className="flex items-center gap-3 rounded-xl bg-blue-50 p-4 dark:bg-blue-950/40">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600 dark:bg-slate-800 dark:text-blue-300">
                                         <UserRound size={23} />
                                     </div>
 
                                     <div>
-                                        <p className="text-xs font-semibold text-blue-600">
+                                        <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                                             PATIENT
                                         </p>
 
-                                        <h3 className="mt-1 font-bold text-[#092b65]">
+                                        <h3 className="mt-1 font-bold text-[#092b65] dark:text-slate-100">
                                             {selectedPrescription.patient_name}
                                         </h3>
 
-                                        <p className="text-xs text-gray-500">
+                                        <p className={`text-xs ${mutedClass}`}>
                                             Health ID: {selectedPrescription.health_id || "N/A"}
                                         </p>
                                     </div>
@@ -866,22 +882,22 @@ function Prescriptions() {
 
                                 {/* DATES */}
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <div className="rounded-xl bg-[#f5faff] p-4">
-                                        <p className="text-xs text-gray-500">
+                                    <div className="rounded-xl bg-[#f5faff] p-4 dark:bg-slate-900">
+                                        <p className={`text-xs ${mutedClass}`}>
                                             Prescription Date
                                         </p>
 
-                                        <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                        <p className="mt-1 text-sm font-semibold text-[#092b65] dark:text-slate-100">
                                             {formatDate(selectedPrescription.prescription_date)}
                                         </p>
                                     </div>
 
-                                    <div className="rounded-xl bg-[#f5faff] p-4">
-                                        <p className="text-xs text-gray-500">
+                                    <div className="rounded-xl bg-[#f5faff] p-4 dark:bg-slate-900">
+                                        <p className={`text-xs ${mutedClass}`}>
                                             Follow-up Date
                                         </p>
 
-                                        <p className="mt-1 text-sm font-semibold text-[#092b65]">
+                                        <p className="mt-1 text-sm font-semibold text-[#092b65] dark:text-slate-100">
                                             {formatDate(selectedPrescription.follow_up_date)}
                                         </p>
                                     </div>
@@ -889,22 +905,22 @@ function Prescriptions() {
 
                                 {/* DIAGNOSIS */}
                                 <div>
-                                    <p className="text-xs font-semibold text-gray-500">
+                                    <p className={`text-xs font-semibold ${mutedClass}`}>
                                         DIAGNOSIS
                                     </p>
 
-                                    <p className="mt-1 font-semibold text-[#092b65]">
+                                    <p className="mt-1 font-semibold text-[#092b65] dark:text-slate-100">
                                         {selectedPrescription.diagnosis}
                                     </p>
                                 </div>
 
                                 {selectedPrescription.symptoms && (
                                     <div>
-                                        <p className="text-xs font-semibold text-gray-500">
+                                        <p className={`text-xs font-semibold ${mutedClass}`}>
                                             SYMPTOMS
                                         </p>
 
-                                        <p className="mt-1 text-sm leading-6 text-gray-600">
+                                        <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-slate-300">
                                             {selectedPrescription.symptoms}
                                         </p>
                                     </div>
@@ -912,8 +928,8 @@ function Prescriptions() {
 
                                 {/* MEDICINES */}
                                 <div>
-                                    <h3 className="mb-3 flex items-center gap-2 font-bold text-[#092b65]">
-                                        <Pill size={19} className="text-blue-600" />
+                                    <h3 className="mb-3 flex items-center gap-2 font-bold text-[#092b65] dark:text-slate-100">
+                                        <Pill size={19} className="text-blue-600 dark:text-blue-400" />
                                         Prescribed Medicines
                                     </h3>
 
@@ -922,38 +938,23 @@ function Prescriptions() {
                                             (medicine) => (
                                                 <div
                                                     key={medicine.medicine_id}
-                                                    className="rounded-xl border border-blue-50 bg-white p-4"
+                                                    className="rounded-xl border border-blue-50 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
+                                                        <div className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
                                                             <Pill size={17} />
                                                         </div>
 
-                                                        <h4 className="font-bold text-[#092b65]">
+                                                        <h4 className="font-bold text-[#092b65] dark:text-slate-100">
                                                             {medicine.medicine_name}
                                                         </h4>
                                                     </div>
 
                                                     <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-                                                        <DetailItem
-                                                            label="Dosage"
-                                                            value={medicine.dosage}
-                                                        />
-
-                                                        <DetailItem
-                                                            label="Frequency"
-                                                            value={medicine.frequency}
-                                                        />
-
-                                                        <DetailItem
-                                                            label="Duration"
-                                                            value={medicine.duration}
-                                                        />
-
-                                                        <DetailItem
-                                                            label="Instructions"
-                                                            value={medicine.instructions}
-                                                        />
+                                                        <DetailItem label="Dosage" value={medicine.dosage} />
+                                                        <DetailItem label="Frequency" value={medicine.frequency} />
+                                                        <DetailItem label="Duration" value={medicine.duration} />
+                                                        <DetailItem label="Instructions" value={medicine.instructions} />
                                                     </div>
                                                 </div>
                                             )
@@ -962,12 +963,12 @@ function Prescriptions() {
                                 </div>
 
                                 {selectedPrescription.notes && (
-                                    <div className="rounded-xl bg-[#f5faff] p-4">
-                                        <p className="text-xs font-bold text-gray-500">
+                                    <div className="rounded-xl bg-[#f5faff] p-4 dark:bg-slate-900">
+                                        <p className={`text-xs font-bold ${mutedClass}`}>
                                             DOCTOR'S NOTES
                                         </p>
 
-                                        <p className="mt-2 text-sm leading-6 text-gray-700">
+                                        <p className="mt-2 text-sm leading-6 text-gray-700 dark:text-slate-300">
                                             {selectedPrescription.notes}
                                         </p>
                                     </div>
@@ -991,21 +992,23 @@ function Prescriptions() {
 
 function SummaryCard({ title, value, icon, color }) {
     const colors = {
-        blue: "bg-blue-100 text-blue-600",
-        green: "bg-green-100 text-green-600",
-        purple: "bg-purple-100 text-purple-600"
+        blue: "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
+        green: "bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-300",
+        purple: "bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-300"
     };
 
     return (
-        <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-4 rounded-2xl border border-blue-50 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-800">
             <div className={`rounded-xl p-3 ${colors[color]}`}>
                 {icon}
             </div>
 
             <div>
-                <p className="text-sm text-gray-500">{title}</p>
+                <p className="text-sm text-gray-500 dark:text-slate-400">
+                    {title}
+                </p>
 
-                <h2 className="mt-1 text-2xl font-bold text-[#092b65]">
+                <h2 className="mt-1 text-2xl font-bold text-[#092b65] dark:text-slate-100">
                     {value}
                 </h2>
             </div>
@@ -1016,9 +1019,11 @@ function SummaryCard({ title, value, icon, color }) {
 function DetailItem({ label, value }) {
     return (
         <div className="min-w-0">
-            <p className="text-xs text-gray-500">{label}</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+                {label}
+            </p>
 
-            <p className="mt-1 wrap-break-word font-semibold text-[#092b65]">
+            <p className="mt-1 wrap-break-word font-semibold text-[#092b65] dark:text-slate-100">
                 {value || "N/A"}
             </p>
         </div>
