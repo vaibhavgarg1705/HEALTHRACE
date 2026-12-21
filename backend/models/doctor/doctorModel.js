@@ -115,14 +115,33 @@ export const getConnectionRequests = async (doctorId) => {
 
     return rows;
 };
-
 // Accept or Reject Connection Request
 export const updateConnectionRequestStatus = async (
     connectionId,
     doctorId,
     status
 ) => {
-    const [result] = await db.query(
+    // Get patient details before updating request
+    const [rows] = await db.execute(
+        `SELECT
+            p.user_id AS patient_user_id,
+            u.full_name AS doctor_name
+         FROM doctor_patient dp
+         JOIN patients p ON dp.patient_id = p.patient_id
+         JOIN doctors d ON dp.doctor_id = d.doctor_id
+         JOIN users u ON d.user_id = u.user_id
+         WHERE dp.connection_id = ?
+         AND dp.doctor_id = ?
+         AND dp.connection_status = 'pending'`,
+        [connectionId, doctorId]
+    );
+
+    if (rows.length === 0) {
+        return null;
+    }
+
+    // Update connection status
+    const [result] = await db.execute(
         `UPDATE doctor_patient
          SET connection_status = ?
          WHERE connection_id = ?
@@ -131,8 +150,16 @@ export const updateConnectionRequestStatus = async (
         [status, connectionId, doctorId]
     );
 
-    return result.affectedRows;
+    if (!result.affectedRows) {
+        return null;
+    }
+
+    return {
+        patientUserId: rows[0].patient_user_id,
+        doctorName: rows[0].doctor_name
+    };
 };
+
 
 // ACCEPT / REJECT APPOINTMENT
 export const updateDoctorAppointmentStatus = async (
@@ -150,4 +177,109 @@ export const updateDoctorAppointmentStatus = async (
     );
 
     return result.affectedRows;
+};
+
+
+// Global Search across Doctor Panel
+export const searchDoctorData = async (doctorId, searchTerm) => {
+    const search = `%${searchTerm.trim()}%`;
+
+    const [patients, records, appointments, prescriptions] =
+        await Promise.all([
+
+            // Search connected patients
+            db.query(
+                `SELECT
+                    p.patient_id,
+                    p.health_id,
+                    u.full_name,
+                    u.phone
+                 FROM doctor_patient dp
+                 JOIN patients p ON dp.patient_id = p.patient_id
+                 JOIN users u ON p.user_id = u.user_id
+                 WHERE dp.doctor_id = ?
+                 AND dp.connection_status = 'accepted'
+                 AND (
+                    u.full_name LIKE ?
+                    OR p.health_id LIKE ?
+                    OR u.phone LIKE ?
+                 )
+                 LIMIT 5`,
+                [doctorId, search, search, search]
+            ),
+
+            // Search medical records of connected patients
+            db.query(
+                `SELECT
+                    mr.record_id,
+                    mr.patient_id,
+                    mr.record_title,
+                    mr.record_type,
+                    mr.record_date,
+                    u.full_name AS patient_name
+                 FROM medical_records mr
+                 JOIN patients p ON mr.patient_id = p.patient_id
+                 JOIN users u ON p.user_id = u.user_id
+                 JOIN doctor_patient dp ON dp.patient_id = p.patient_id
+                 WHERE dp.doctor_id = ?
+                 AND dp.connection_status = 'accepted'
+                 AND (
+                    mr.record_title LIKE ?
+                    OR mr.record_type LIKE ?
+                    OR u.full_name LIKE ?
+                 )
+                 LIMIT 5`,
+                [doctorId, search, search, search]
+            ),
+
+            // Search doctor appointments
+            db.query(
+                `SELECT
+                    a.appointment_id,
+                    a.patient_id,
+                    DATE_FORMAT(a.appointment_date, '%Y-%m-%d') AS appointment_date,
+                    u.full_name AS patient_name
+                 FROM appointments a
+                 JOIN patients p ON a.patient_id = p.patient_id
+                 JOIN users u ON p.user_id = u.user_id
+                 WHERE a.doctor_id = ?
+                 AND (
+                    u.full_name LIKE ?
+                    OR DATE_FORMAT(a.appointment_date, '%Y-%m-%d') LIKE ?
+                 )
+                 LIMIT 5`,
+                [doctorId, search, search]
+            ),
+
+            // Search prescriptions of connected patients
+            db.query(
+                `SELECT
+                    pr.prescription_id,
+                    pr.patient_id,
+                    pr.diagnosis,
+                    pr.prescription_date,
+                    p.health_id,
+                    u.full_name AS patient_name
+                 FROM prescriptions pr
+                 JOIN patients p ON pr.patient_id = p.patient_id
+                 JOIN users u ON p.user_id = u.user_id
+                 JOIN doctor_patient dp ON dp.patient_id = p.patient_id
+                 WHERE pr.doctor_id = ?
+                 AND dp.connection_status = 'accepted'
+                 AND (
+                    u.full_name LIKE ?
+                    OR p.health_id LIKE ?
+                    OR pr.diagnosis LIKE ?
+                 )
+                 LIMIT 5`,
+                [doctorId, search, search, search]
+            )
+        ]);
+
+    return {
+        patients: patients[0],
+        records: records[0],
+        appointments: appointments[0],
+        prescriptions: prescriptions[0]
+    };
 };

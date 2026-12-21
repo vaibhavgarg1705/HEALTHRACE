@@ -1,4 +1,5 @@
 import { getMyDoctors, getVerifiedDoctors, connectWithDoctor } from "../../models/patient/doctorModel.js";
+import { createNotification } from "../../models/doctor/doctorNotificationModel.js";
 export const getDoctorDashboard = (req, res) => {
     return res.status(200).json({
         success: true,
@@ -74,7 +75,6 @@ export const fetchVerifiedDoctors = async (req, res) => {
         });
     }
 };
-
 // CONNECT PATIENT WITH DOCTOR
 export const requestDoctorConnection = async (req, res) => {
     try {
@@ -94,15 +94,24 @@ export const requestDoctorConnection = async (req, res) => {
             });
         }
 
-        const connectionId = await connectWithDoctor(
+        // Create connection request
+        const connection = await connectWithDoctor(
             req.user.userId,
             doctorId
         );
 
+        // Notify doctor
+        await createNotification({
+            userId: connection.doctorUserId,
+            title: "New Patient Connection Request",
+            message: `${connection.patientName} has sent you a connection request.`,
+            notificationType: "general"
+        });
+
         return res.status(201).json({
             success: true,
             message: "Doctor connection request sent successfully",
-            connectionId
+            connectionId: connection.connectionId
         });
 
     } catch (error) {

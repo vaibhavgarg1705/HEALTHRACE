@@ -1,5 +1,5 @@
-
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
     FileText,
@@ -21,6 +21,10 @@ import DoctorLayout from "../../layout/DoctorLayout";
 import api from "../../services/api";
 
 function DocMedicalRecords() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const patientIdFilter = searchParams.get("patientId");
+    const recordIdFilter = searchParams.get("recordId");
+
     const [patients, setPatients] = useState([]);
     const [records, setRecords] = useState([]);
 
@@ -93,6 +97,24 @@ function DocMedicalRecords() {
         fetchPatients();
     }, []);
 
+    // Global search se aaye patient ko tab select karo jab patient list load ho jaye.
+    useEffect(() => {
+        if (!patientIdFilter || loadingPatients) return;
+
+        const matchedPatient = patients.find(
+            (patient) => String(patient.patient_id) === String(patientIdFilter)
+        );
+
+        if (matchedPatient) {
+            setSelectedPatient(String(matchedPatient.patient_id));
+            setActiveType("all");
+        } else {
+            setSelectedPatient("");
+            setRecords([]);
+            setError("The patient from global search was not found in your connected patients.");
+        }
+    }, [patients, patientIdFilter, loadingPatients]);
+
     useEffect(() => {
         if (selectedPatient) {
             fetchRecords(selectedPatient);
@@ -109,22 +131,33 @@ function DocMedicalRecords() {
     const filteredPatients = useMemo(() => {
         const value = search.trim().toLowerCase();
 
-        if (!value) return patients;
+        return patients.filter((patient) => {
+            const matchesPatientId =
+                !patientIdFilter ||
+                String(patient.patient_id) === String(patientIdFilter);
 
-        return patients.filter((patient) =>
-            `${patient.full_name || ""} ${patient.health_id || ""}`
-                .toLowerCase()
-                .includes(value)
-        );
-    }, [patients, search]);
+            const matchesSearch =
+                !value ||
+                `${patient.full_name || ""} ${patient.health_id || ""}`
+                    .toLowerCase()
+                    .includes(value);
+
+            return matchesPatientId && matchesSearch;
+        });
+    }, [patients, search, patientIdFilter]);
 
     const filteredRecords = useMemo(() => {
-        if (activeType === "all") return records;
+        return records.filter((record) => {
+            const matchesRecordId =
+                !recordIdFilter ||
+                String(record.record_id) === String(recordIdFilter);
 
-        return records.filter(
-            (record) => record.record_type === activeType
-        );
-    }, [records, activeType]);
+            const matchesType =
+                activeType === "all" || record.record_type === activeType;
+
+            return matchesRecordId && matchesType;
+        });
+    }, [records, activeType, recordIdFilter]);
 
     const recordsWithFiles = records.filter(
         (record) => Boolean(record.file_path)
@@ -169,18 +202,34 @@ function DocMedicalRecords() {
         return `http://localhost:5000/${filePath.replace(/^\/+/, "")}`;
     };
 
+    const clearUrlFilters = () => {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("patientId");
+        nextParams.delete("recordId");
+        setSearchParams(nextParams);
+    };
+
     const handleSearchChange = (value) => {
         setSearch(value);
         setSelectedPatient("");
         setRecords([]);
         setActiveType("all");
         setError("");
+
+        if (patientIdFilter || recordIdFilter) {
+            clearUrlFilters();
+        }
     };
 
     const handlePatientSelect = (patientId) => {
         setSelectedPatient(String(patientId));
         setActiveType("all");
         setError("");
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set("patientId", String(patientId));
+        nextParams.delete("recordId");
+        setSearchParams(nextParams);
     };
 
     const clearSearch = () => {
@@ -189,6 +238,15 @@ function DocMedicalRecords() {
         setRecords([]);
         setActiveType("all");
         setError("");
+        clearUrlFilters();
+    };
+
+    const clearPatientSelection = () => {
+        setSelectedPatient("");
+        setRecords([]);
+        setActiveType("all");
+        setError("");
+        clearUrlFilters();
     };
 
     const filters = [
@@ -253,6 +311,29 @@ function DocMedicalRecords() {
                             className="rounded-lg p-1 hover:bg-red-100 dark:hover:bg-red-900"
                         >
                             <X size={17} />
+                        </button>
+                    </div>
+                )}
+
+                {/* GLOBAL SEARCH FILTER */}
+                {(patientIdFilter || recordIdFilter) && (
+                    <div className="flex flex-col gap-3 rounded-xl border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
+                                Global search filter is active
+                            </p>
+                            <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
+                                {recordIdFilter
+                                    ? `Showing medical record #${recordIdFilter}`
+                                    : `Showing patient #${patientIdFilter} and their medical records`}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={clearPatientSelection}
+                            className="w-fit rounded-lg bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 transition hover:bg-blue-100 dark:hover:bg-slate-700"
+                        >
+                            Clear filter
                         </button>
                     </div>
                 )}
@@ -356,7 +437,7 @@ function DocMedicalRecords() {
                                 {selectedPatient && (
                                     <button
                                         type="button"
-                                        onClick={clearSearch}
+                                        onClick={clearPatientSelection}
                                         className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
                                     >
                                         Clear selection
@@ -380,8 +461,8 @@ function DocMedicalRecords() {
                                                 )
                                             }
                                             className={`rounded-xl border p-4 text-left transition ${isSelected
-                                                    ? "border-blue-300 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/50 shadow-sm"
-                                                    : "border-gray-100 dark:border-slate-700 bg-[#f9fbff] dark:bg-slate-900 hover:border-blue-200 hover:bg-blue-50/50 dark:hover:bg-slate-700"
+                                                ? "border-blue-300 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/50 shadow-sm"
+                                                : "border-gray-100 dark:border-slate-700 bg-[#f9fbff] dark:bg-slate-900 hover:border-blue-200 hover:bg-blue-50/50 dark:hover:bg-slate-700"
                                                 }`}
                                         >
                                             <div className="flex items-center gap-3">
@@ -469,8 +550,8 @@ function DocMedicalRecords() {
                                     type="button"
                                     onClick={() => setActiveType(filter.key)}
                                     className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${activeType === filter.key
-                                            ? "bg-blue-600 text-white shadow-sm"
-                                            : "bg-[#f5faff] dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-600"
+                                        ? "bg-blue-600 text-white shadow-sm"
+                                        : "bg-[#f5faff] dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-600"
                                         }`}
                                 >
                                     {filter.label}
@@ -534,7 +615,10 @@ function DocMedicalRecords() {
                             {filteredRecords.map((record) => (
                                 <div
                                     key={record.record_id}
-                                    className={`${cardStyle} p-5 transition hover:border-blue-100 dark:hover:border-slate-600 hover:shadow-md`}
+                                    className={`${cardStyle} p-5 transition hover:border-blue-100 dark:hover:border-slate-600 hover:shadow-md ${recordIdFilter && String(record.record_id) === String(recordIdFilter)
+                                        ? "border-2 border-blue-500 dark:border-blue-400 ring-2 ring-blue-100 dark:ring-blue-900"
+                                        : ""
+                                        }`}
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-3">
@@ -552,6 +636,12 @@ function DocMedicalRecords() {
                                                 <h3 className="wrap-break-word font-bold text-[#092b65] dark:text-slate-100">
                                                     {record.record_title || "Untitled Record"}
                                                 </h3>
+
+                                                {recordIdFilter && String(record.record_id) === String(recordIdFilter) && (
+                                                    <span className="mt-1 inline-flex rounded-full bg-blue-100 dark:bg-blue-950 px-2 py-1 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                                        Global search result
+                                                    </span>
+                                                )}
 
                                                 <div className="mt-2 flex flex-wrap items-center gap-2">
                                                     <span

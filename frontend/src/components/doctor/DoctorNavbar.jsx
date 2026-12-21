@@ -12,7 +12,13 @@ import {
     CheckCheck,
     Trash2,
     RefreshCw,
-    X
+    X,
+    Search,
+    Users,
+    FileText,
+    CalendarDays,
+    Pill,
+    Loader2
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -22,6 +28,8 @@ function DoctorNavbar({ requestCount = 0 }) {
 
     const profileRef = useRef(null);
     const notificationRef = useRef(null);
+    const searchRef = useRef(null);
+    const searchRequestRef = useRef(0);
 
     const [user, setUser] = useState(() => {
         try {
@@ -36,8 +44,19 @@ function DoctorNavbar({ requestCount = 0 }) {
 
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
-
     const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+    // GLOBAL SEARCH STATES
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchResults, setSearchResults] = useState({
+        patients: [],
+        records: [],
+        appointments: [],
+        prescriptions: []
+    });
+    const [showSearchResults, setShowSearchResults] = useState(false);
+    const [loadingSearch, setLoadingSearch] = useState(false);
+    const [searchError, setSearchError] = useState("");
 
     const doctorName = user.name || user.full_name || "Doctor";
 
@@ -59,6 +78,139 @@ function DoctorNavbar({ requestCount = 0 }) {
                 : hour < 21
                     ? "Good Evening"
                     : "Good Night";
+
+    // GLOBAL SEARCH API
+    useEffect(() => {
+        const query = searchQuery.trim();
+
+        if (query.length < 2) {
+            searchRequestRef.current += 1;
+
+            setSearchResults({
+                patients: [],
+                records: [],
+                appointments: [],
+                prescriptions: []
+            });
+
+            setLoadingSearch(false);
+            setSearchError("");
+            setShowSearchResults(false);
+
+            return;
+        }
+
+        const requestId = ++searchRequestRef.current;
+
+        const timer = setTimeout(async () => {
+            try {
+                setLoadingSearch(true);
+                setSearchError("");
+                setShowSearchResults(true);
+
+                const response = await api.get(
+                    "/doctor-panel/search",
+                    {
+                        params: { q: query }
+                    }
+                );
+
+                // Ignore outdated responses
+                if (requestId !== searchRequestRef.current) {
+                    return;
+                }
+
+                const data = response.data.data || {};
+
+                setSearchResults({
+                    patients: data.patients || [],
+                    records: data.records || [],
+                    appointments: data.appointments || [],
+                    prescriptions: data.prescriptions || []
+                });
+
+            } catch (error) {
+                if (requestId !== searchRequestRef.current) {
+                    return;
+                }
+
+                console.error("Global search error:", error);
+
+                setSearchError(
+                    error.response?.data?.message ||
+                    "Unable to search right now. Please try again."
+                );
+
+                setSearchResults({
+                    patients: [],
+                    records: [],
+                    appointments: [],
+                    prescriptions: []
+                });
+
+            } finally {
+                if (requestId === searchRequestRef.current) {
+                    setLoadingSearch(false);
+                }
+            }
+        }, 350);
+
+        return () => clearTimeout(timer);
+
+    }, [searchQuery]);
+
+    // TOTAL SEARCH RESULTS
+    const totalSearchResults =
+        searchResults.patients.length +
+        searchResults.records.length +
+        searchResults.appointments.length +
+        searchResults.prescriptions.length;
+
+    // CLEAR SEARCH
+    const handleClearSearch = () => {
+        setSearchQuery("");
+        setShowSearchResults(false);
+        setSearchError("");
+    };
+
+    // NAVIGATE TO SEARCH RESULT
+    const handleSearchResultClick = (type, item) => {
+        let path = "";
+        const params = new URLSearchParams();
+
+        switch (type) {
+            case "patient":
+                path = "/doctor/patients";
+                params.set("patientId", item.patient_id);
+                break;
+
+            case "record":
+                path = "/doctor/medical-records";
+                params.set("patientId", item.patient_id);
+                params.set("recordId", item.record_id);
+                break;
+
+            case "appointment":
+                path = "/doctor/appointments";
+                params.set("patientId", item.patient_id);
+                params.set("appointmentId", item.appointment_id);
+                break;
+
+            case "prescription":
+                path = "/doctor/prescriptions";
+                params.set("patientId", item.patient_id);
+                params.set("prescriptionId", item.prescription_id);
+                break;
+
+            default:
+                return;
+        }
+
+        setShowSearchResults(false);
+        setSearchQuery("");
+
+        navigate(`${path}?${params.toString()}`);
+    };
 
     // FETCH UNREAD COUNT
     const fetchUnreadCount = async () => {
@@ -132,6 +284,13 @@ function DoctorNavbar({ requestCount = 0 }) {
             ) {
                 setShowNotifications(false);
             }
+
+            if (
+                searchRef.current &&
+                !searchRef.current.contains(event.target)
+            ) {
+                setShowSearchResults(false);
+            }
         };
 
         document.addEventListener("mousedown", handleOutsideClick);
@@ -147,6 +306,7 @@ function DoctorNavbar({ requestCount = 0 }) {
 
         setShowNotifications(nextState);
         setShowDropdown(false);
+        setShowSearchResults(false);
 
         if (nextState) {
             fetchNotifications();
@@ -266,24 +426,206 @@ function DoctorNavbar({ requestCount = 0 }) {
         navigate("/login", { replace: true });
     };
 
+    // SEARCH RESULT GROUP
+    const SearchResultGroup = ({
+        title,
+        icon: Icon,
+        items,
+        type,
+        getTitle,
+        getSubtitle
+    }) => {
+        if (!items || items.length === 0) return null;
+
+        return (
+            <div className="border-b border-gray-100 last:border-0 dark:border-slate-700">
+                <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 dark:bg-slate-800/70">
+                    <Icon size={15} className="text-blue-600 dark:text-blue-400" />
+                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+                        {title}
+                    </span>
+                    <span className="ml-auto text-xs text-gray-400">
+                        {items.length}
+                    </span>
+                </div>
+
+                {items.map((item, index) => (
+                    <button
+                        key={`${type}-${item.patient_id}-${item.record_id || item.appointment_id || item.prescription_id || index}`}
+                        type="button"
+                        onClick={() => handleSearchResultClick(type, item)}
+                        className="flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-blue-50 dark:hover:bg-slate-800"
+                    >
+                        <div className="mt-0.5 rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-slate-700 dark:text-blue-400">
+                            <Icon size={17} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[#092b65] dark:text-slate-100">
+                                {getTitle(item)}
+                            </p>
+
+                            <p className="mt-1 truncate text-xs text-gray-500 dark:text-slate-400">
+                                {getSubtitle(item)}
+                            </p>
+                        </div>
+                    </button>
+                ))}
+            </div>
+        );
+    };
+
     return (
         <header className="mb-6 flex items-center justify-between gap-4">
 
-            {/* SEARCH */}
-            <input
-                type="text"
-                placeholder="Search patients, records..."
-                className="
-                    w-full max-w-xl rounded-full
-                    border border-blue-100 dark:border-slate-700
-                    bg-white dark:bg-slate-900
-                    text-gray-800 dark:text-slate-100
-                    placeholder:text-gray-400 dark:placeholder:text-slate-500
-                    px-5 py-3 text-sm outline-none
-                    focus:border-blue-500 dark:focus:border-blue-400
-                    transition-colors duration-300
-                "
-            />
+            {/* GLOBAL SEARCH */}
+            <div
+                className="relative w-full max-w-xl"
+                ref={searchRef}
+            >
+                <div className="relative">
+                    <Search
+                        size={18}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
+
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setShowSearchResults(true);
+                        }}
+                        onFocus={() => {
+                            if (searchQuery.trim().length >= 2) {
+                                setShowSearchResults(true);
+                            }
+                            setShowNotifications(false);
+                            setShowDropdown(false);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                                setShowSearchResults(false);
+                            }
+                        }}
+                        placeholder="Search patients, records, appointments..."
+                        className="
+                            w-full rounded-full
+                            border border-blue-100 dark:border-slate-700
+                            bg-white dark:bg-slate-900
+                            text-gray-800 dark:text-slate-100
+                            placeholder:text-gray-400 dark:placeholder:text-slate-500
+                            pl-11 pr-11 py-3 text-sm outline-none
+                            focus:border-blue-500 dark:focus:border-blue-400
+                            transition-colors duration-300
+                        "
+                    />
+
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={handleClearSearch}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-white"
+                            title="Clear search"
+                        >
+                            <X size={17} />
+                        </button>
+                    )}
+                </div>
+
+                {/* SEARCH DROPDOWN */}
+                {showSearchResults && searchQuery.trim().length >= 2 && (
+                    <div className="
+                        absolute left-0 top-full z-50 mt-3
+                        max-h-[75vh] w-full overflow-y-auto
+                        rounded-xl border border-blue-100
+                        bg-white shadow-xl
+                        dark:border-slate-700 dark:bg-slate-900
+                    ">
+
+                        {loadingSearch ? (
+                            <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-gray-500 dark:text-slate-400">
+                                <Loader2 size={18} className="animate-spin text-blue-600" />
+                                Searching...
+                            </div>
+                        ) : searchError ? (
+                            <div className="px-4 py-8 text-center">
+                                <p className="text-sm font-medium text-red-500">
+                                    {searchError}
+                                </p>
+                            </div>
+                        ) : totalSearchResults === 0 ? (
+                            <div className="px-4 py-8 text-center">
+                                <Search size={25} className="mx-auto mb-2 text-gray-300 dark:text-slate-600" />
+
+                                <p className="text-sm font-semibold text-gray-600 dark:text-slate-300">
+                                    No results found
+                                </p>
+
+                                <p className="mt-1 text-xs text-gray-400 dark:text-slate-500">
+                                    Try another name, Health ID or keyword.
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="border-b border-gray-100 px-4 py-3 dark:border-slate-700">
+                                    <p className="text-xs font-semibold text-gray-500 dark:text-slate-400">
+                                        SEARCH RESULTS ({totalSearchResults})
+                                    </p>
+                                </div>
+
+                                <SearchResultGroup
+                                    title="Patients"
+                                    icon={Users}
+                                    items={searchResults.patients}
+                                    type="patient"
+                                    getTitle={(item) => item.full_name}
+                                    getSubtitle={(item) =>
+                                        `Health ID: ${item.health_id || "N/A"} · ${item.phone || "No phone"}`
+                                    }
+                                />
+
+                                <SearchResultGroup
+                                    title="Medical Records"
+                                    icon={FileText}
+                                    items={searchResults.records}
+                                    type="record"
+                                    getTitle={(item) => item.record_title}
+                                    getSubtitle={(item) =>
+                                        `${item.patient_name || "Patient"} · ${item.record_type || "Record"}`
+                                    }
+                                />
+
+                                <SearchResultGroup
+                                    title="Appointments"
+                                    icon={CalendarDays}
+                                    items={searchResults.appointments}
+                                    type="appointment"
+                                    getTitle={(item) =>
+                                        item.patient_name || "Appointment"
+                                    }
+                                    getSubtitle={(item) =>
+                                        `Appointment Date: ${item.appointment_date || "N/A"}`
+                                    }
+                                />
+
+                                <SearchResultGroup
+                                    title="Prescriptions"
+                                    icon={Pill}
+                                    items={searchResults.prescriptions}
+                                    type="prescription"
+                                    getTitle={(item) =>
+                                        item.patient_name || "Prescription"
+                                    }
+                                    getSubtitle={(item) =>
+                                        `Diagnosis: ${item.diagnosis || "N/A"}`
+                                    }
+                                />
+                            </>
+                        )}
+                    </div>
+                )}
+            </div>
 
             <div className="flex shrink-0 items-center gap-5">
 
@@ -579,6 +921,7 @@ function DoctorNavbar({ requestCount = 0 }) {
                         onClick={() => {
                             setShowDropdown((prev) => !prev);
                             setShowNotifications(false);
+                            setShowSearchResults(false);
                         }}
                         className="flex items-center gap-2"
                     >

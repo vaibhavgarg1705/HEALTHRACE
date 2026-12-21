@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
     Users,
@@ -21,6 +22,9 @@ import DoctorLayout from "../../layout/DoctorLayout";
 import api from "../../services/api";
 
 function MyPatients() {
+    const [searchParams] = useSearchParams();
+    const globalPatientId = searchParams.get("patientId");
+
     const [patients, setPatients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -56,19 +60,33 @@ function MyPatients() {
     const filteredPatients = useMemo(() => {
         const value = search.toLowerCase().trim();
 
-        if (!value) return patients;
+        // No local search and no global search ID
+        // Show no patient cards by default
+        if (!value && !globalPatientId) {
+            return [];
+        }
 
-        return patients.filter((patient) =>
-            [
-                patient.full_name,
-                patient.health_id,
-                patient.email,
-                patient.phone
-            ].some((field) =>
-                String(field || "").toLowerCase().includes(value)
-            )
+        // LOCAL SEARCH
+        if (value) {
+            return patients.filter((patient) =>
+                [
+                    patient.full_name,
+                    patient.health_id,
+                    patient.email,
+                    patient.phone
+                ].some((field) =>
+                    String(field || "").toLowerCase().includes(value)
+                )
+            );
+        }
+
+        // NAVBAR GLOBAL SEARCH
+        return patients.filter(
+            (patient) =>
+                String(patient.patient_id) === String(globalPatientId)
         );
-    }, [patients, search]);
+
+    }, [patients, search, globalPatientId]);
 
     // PATIENT INITIALS
     const getInitials = (name = "") => {
@@ -396,16 +414,20 @@ function MyPatients() {
                                     />
 
                                     <h3 className="font-semibold text-[#092b65] dark:text-slate-100">
-                                        {patients.length === 0
-                                            ? "No connected patients yet"
-                                            : "No matching patients found"
+                                        {!search.trim() && !globalPatientId
+                                            ? "Search for a Patient"
+                                            : patients.length === 0
+                                                ? "No connected patients yet"
+                                                : "No matching patients found"
                                         }
                                     </h3>
 
                                     <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
-                                        {patients.length === 0
-                                            ? "Patients whose connection requests you accept will appear here."
-                                            : "Try searching with another name, Health ID, email or phone number."
+                                        {!search.trim() && !globalPatientId
+                                            ? "Search by patient name, Health ID, email or phone to view patient details."
+                                            : patients.length === 0
+                                                ? "Patients whose connection requests you accept will appear here."
+                                                : "Try searching with another name, Health ID or phone number."
                                         }
                                     </p>
                                 </div>

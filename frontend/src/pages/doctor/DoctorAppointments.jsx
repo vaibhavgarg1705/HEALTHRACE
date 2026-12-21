@@ -36,7 +36,6 @@ function DoctorAppointments() {
     const cardStyle =
         "rounded-2xl border border-blue-50 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition-colors duration-300";
 
-    const headingStyle = "font-bold text-[#092b65] dark:text-slate-100";
     const mutedStyle = "text-gray-500 dark:text-slate-400";
 
     const inputStyle =
@@ -72,6 +71,86 @@ function DoctorAppointments() {
         fetchAppointments();
     }, []);
 
+    // GET APPOINTMENT DATE AND TIME
+    const getAppointmentDateTime = (appointment) => {
+        if (!appointment?.appointment_date || !appointment?.appointment_time) {
+            return null;
+        }
+
+        const dateValue = String(appointment.appointment_date).slice(0, 10);
+        const timeValue = String(appointment.appointment_time).slice(0, 8);
+
+        const [year, month, day] = dateValue.split("-").map(Number);
+        const [hours, minutes, seconds = 0] = timeValue.split(":").map(Number);
+
+        const date = new Date(
+            year,
+            month - 1,
+            day,
+            hours,
+            minutes,
+            seconds
+        );
+
+        return Number.isNaN(date.getTime()) ? null : date;
+    };
+
+    // CHECK WHETHER APPOINTMENT TIME HAS PASSED
+    const isAppointmentTimePassed = (appointment) => {
+        const appointmentDateTime = getAppointmentDateTime(appointment);
+
+        return appointmentDateTime
+            ? new Date() >= appointmentDateTime
+            : false;
+    };
+
+    // CHECK SAME DAY
+    const isSameDay = (date1, date2) => {
+        return (
+            date1.getFullYear() === date2.getFullYear() &&
+            date1.getMonth() === date2.getMonth() &&
+            date1.getDate() === date2.getDate()
+        );
+    };
+
+    // CHECK PREVIOUS APPOINTMENT DAY
+    const isPreviousDay = (date) => {
+        const now = new Date();
+
+        const appointmentDay = new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+        );
+
+        const today = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+        );
+
+        return appointmentDay < today;
+    };
+
+    // CHECK UPCOMING APPOINTMENT DAY
+    const isUpcomingDay = (date) => {
+        const now = new Date();
+
+        const appointmentDay = new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+        );
+
+        const today = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+        );
+
+        return appointmentDay > today;
+    };
+
     // UPDATE APPOINTMENT STATUS
     const handleStatusUpdate = async (appointmentId, status) => {
         const messages = {
@@ -79,6 +158,20 @@ function DoctorAppointments() {
             cancelled: "Are you sure you want to reject/cancel this appointment?",
             completed: "Mark this appointment as completed?"
         };
+
+        // FRONTEND TIME VALIDATION
+        if (status === "completed") {
+            const appointment = appointments.find(
+                (a) => a.appointment_id === appointmentId
+            );
+
+            if (!appointment || !isAppointmentTimePassed(appointment)) {
+                window.alert(
+                    "You can complete this appointment only after its scheduled date and time."
+                );
+                return;
+            }
+        }
 
         if (!window.confirm(messages[status])) return;
 
@@ -119,7 +212,6 @@ function DoctorAppointments() {
     const formatDate = (date) => {
         if (!date) return "Not available";
 
-        // Avoid timezone-related date shifts for YYYY-MM-DD values.
         const value = String(date).slice(0, 10);
         const parts = value.split("-");
 
@@ -206,19 +298,47 @@ function DoctorAppointments() {
     // FILTER COUNTS
     const counts = useMemo(() => ({
         all: appointments.length,
+
         pending: appointments.filter(
             (a) => a.appointment_status === "pending"
         ).length,
+
         confirmed: appointments.filter(
             (a) => a.appointment_status === "confirmed"
         ).length,
+
         completed: appointments.filter(
             (a) => a.appointment_status === "completed"
         ).length,
+
         cancelled: appointments.filter(
             (a) => a.appointment_status === "cancelled"
         ).length
     }), [appointments]);
+
+    // APPOINTMENT CATEGORY COUNTS
+    const appointmentCounts = useMemo(() => {
+        const now = new Date();
+
+        return {
+            today: appointments.filter((a) => {
+                const date = getAppointmentDateTime(a);
+                return date && isSameDay(date, now);
+            }).length,
+
+            previous: appointments.filter((a) => {
+                const date = getAppointmentDateTime(a);
+                return date && isPreviousDay(date);
+            }).length,
+
+            upcoming: appointments.filter((a) => {
+                const date = getAppointmentDateTime(a);
+                return date && isUpcomingDay(date);
+            }).length,
+
+            completed: counts.completed
+        };
+    }, [appointments, counts.completed]);
 
     // SEARCH + FILTER
     const filteredAppointments = useMemo(() => {
@@ -284,33 +404,35 @@ function DoctorAppointments() {
 
                 {/* SUMMARY CARDS */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
                     <SummaryCard
-                        title="Total Appointments"
-                        value={counts.all}
+                        title="Today's Appointments"
+                        value={appointmentCounts.today}
                         icon={<CalendarDays size={24} />}
                         color="blue"
                     />
 
                     <SummaryCard
-                        title="Pending Requests"
-                        value={counts.pending}
+                        title="Previous Appointments"
+                        value={appointmentCounts.previous}
                         icon={<Clock size={24} />}
+                        color="purple"
+                    />
+
+                    <SummaryCard
+                        title="Upcoming Appointments"
+                        value={appointmentCounts.upcoming}
+                        icon={<CalendarDays size={24} />}
                         color="yellow"
                     />
 
                     <SummaryCard
-                        title="Confirmed"
-                        value={counts.confirmed}
+                        title="Completed Appointments"
+                        value={appointmentCounts.completed}
                         icon={<CheckCircle size={24} />}
                         color="green"
                     />
 
-                    <SummaryCard
-                        title="Completed"
-                        value={counts.completed}
-                        icon={<Users size={24} />}
-                        color="purple"
-                    />
                 </div>
 
                 {/* SEARCH AND FILTERS */}
@@ -337,8 +459,8 @@ function DoctorAppointments() {
                                 type="button"
                                 onClick={() => setActiveFilter(filter.key)}
                                 className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${activeFilter === filter.key
-                                        ? "bg-blue-600 text-white shadow-sm"
-                                        : "bg-[#f5faff] text-gray-600 hover:bg-blue-50 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+                                    ? "bg-blue-600 text-white shadow-sm"
+                                    : "bg-[#f5faff] text-gray-600 hover:bg-blue-50 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
                                     }`}
                             >
                                 {filter.label}
@@ -410,8 +532,12 @@ function DoctorAppointments() {
                         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                             {filteredAppointments.map((appointment) => {
                                 const status = appointment.appointment_status;
+
                                 const isUpdating =
                                     updatingId === appointment.appointment_id;
+
+                                const canComplete =
+                                    isAppointmentTimePassed(appointment);
 
                                 return (
                                     <div
@@ -479,6 +605,7 @@ function DoctorAppointments() {
 
                                         {/* ACTIONS */}
                                         <div className="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4 dark:border-slate-700">
+
                                             <button
                                                 type="button"
                                                 onClick={() => setSelectedAppointment(appointment)}
@@ -525,15 +652,24 @@ function DoctorAppointments() {
                                                 <>
                                                     <button
                                                         type="button"
-                                                        disabled={isUpdating}
+                                                        disabled={isUpdating || !canComplete}
                                                         onClick={() => handleStatusUpdate(
                                                             appointment.appointment_id,
                                                             "completed"
                                                         )}
-                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+                                                        title={
+                                                            !canComplete
+                                                                ? "This appointment can only be completed after its scheduled time."
+                                                                : "Mark appointment as completed"
+                                                        }
+                                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
                                                     >
-                                                        <CheckCircle size={16} />
-                                                        Complete
+                                                        {isUpdating
+                                                            ? <Loader2 size={16} className="animate-spin" />
+                                                            : <CheckCircle size={16} />
+                                                        }
+
+                                                        {canComplete ? "Complete" : "Not Yet"}
                                                     </button>
 
                                                     <button
@@ -551,6 +687,14 @@ function DoctorAppointments() {
                                                 </>
                                             )}
                                         </div>
+
+                                        {/* COMPLETION TIME MESSAGE */}
+                                        {status === "confirmed" && !canComplete && (
+                                            <p className="mt-3 text-xs text-orange-600 dark:text-orange-400">
+                                                <Clock size={13} className="mr-1 inline" />
+                                                Complete option will be available after the scheduled appointment time.
+                                            </p>
+                                        )}
                                     </div>
                                 );
                             })}

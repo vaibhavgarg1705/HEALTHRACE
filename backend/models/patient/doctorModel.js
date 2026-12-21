@@ -71,14 +71,18 @@ export const getVerifiedDoctors = async (search = "") => {
     return rows;
 };
 
+
 // CONNECT PATIENT WITH DOCTOR
 export const connectWithDoctor = async (userId, doctorId) => {
 
-    // Find patient's patient_id
+    // Find patient profile and name
     const [patients] = await db.execute(
-        `SELECT patient_id
-         FROM patients
-         WHERE user_id = ?
+        `SELECT
+            p.patient_id,
+            u.full_name AS patient_name
+         FROM patients p
+         INNER JOIN users u ON p.user_id = u.user_id
+         WHERE p.user_id = ?
          LIMIT 1`,
         [userId]
     );
@@ -87,9 +91,11 @@ export const connectWithDoctor = async (userId, doctorId) => {
         throw new Error("Patient profile not found");
     }
 
-    // Check whether doctor exists and is verified
+    // Find verified doctor and doctor's user ID
     const [doctors] = await db.execute(
-        `SELECT doctor_id
+        `SELECT
+            doctor_id,
+            user_id
          FROM doctors
          WHERE doctor_id = ?
          AND verification_status = 'verified'
@@ -109,5 +115,9 @@ export const connectWithDoctor = async (userId, doctorId) => {
         [patients[0].patient_id, doctorId]
     );
 
-    return result.insertId;
+    return {
+        connectionId: result.insertId,
+        doctorUserId: doctors[0].user_id,
+        patientName: patients[0].patient_name
+    };
 };

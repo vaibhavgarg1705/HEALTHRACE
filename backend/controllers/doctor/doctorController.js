@@ -6,9 +6,10 @@ import {
     getDoctorAppointments as fetchAppointments,
     getConnectionRequests as fetchRequests,
     updateConnectionRequestStatus,
-    updateDoctorAppointmentStatus
+    updateDoctorAppointmentStatus,
+    searchDoctorData as searchDoctorDataModel
 } from "../../models/doctor/doctorModel.js";
-
+import { createNotification } from "../../models/doctor/doctorNotificationModel.js";
 
 // Get Doctor ID
 const getLoggedInDoctorId = async (req, res) => {
@@ -117,7 +118,6 @@ export const getConnectionRequests = async (req, res) => {
         });
     }
 };
-
 // Accept Connection Request
 export const acceptConnectionRequest = async (req, res) => {
     try {
@@ -126,18 +126,26 @@ export const acceptConnectionRequest = async (req, res) => {
 
         const { id } = req.params;
 
-        const updated = await updateConnectionRequestStatus(
+        const result = await updateConnectionRequestStatus(
             id,
             doctorId,
             "accepted"
         );
 
-        if (!updated) {
+        if (!result) {
             return res.status(404).json({
                 success: false,
                 message: "Pending connection request not found."
             });
         }
+
+        // Notify patient
+        await createNotification({
+            userId: result.patientUserId,
+            title: "Doctor Connection Accepted",
+            message: `Dr. ${result.doctorName} has accepted your connection request.`,
+            notificationType: "general"
+        });
 
         return res.status(200).json({
             success: true,
@@ -162,18 +170,26 @@ export const rejectConnectionRequest = async (req, res) => {
 
         const { id } = req.params;
 
-        const updated = await updateConnectionRequestStatus(
+        const result = await updateConnectionRequestStatus(
             id,
             doctorId,
             "rejected"
         );
 
-        if (!updated) {
+        if (!result) {
             return res.status(404).json({
                 success: false,
                 message: "Pending connection request not found."
             });
         }
+
+        // Notify patient
+        await createNotification({
+            userId: result.patientUserId,
+            title: "Doctor Connection Request Update",
+            message: `Dr. ${result.doctorName} has declined your connection request.`,
+            notificationType: "general"
+        });
 
         return res.status(200).json({
             success: true,
@@ -273,6 +289,51 @@ export const rejectDoctorAppointment = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to reject appointment"
+        });
+    }
+};
+
+
+// Global Search
+export const searchDoctorData = async (req, res) => {
+    try {
+        const { q } = req.query;
+
+        // Validate search query
+        if (!q || !q.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Search query is required."
+            });
+        }
+
+        if (q.trim().length < 2) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter at least 2 characters."
+            });
+        }
+
+        const doctorId = await getLoggedInDoctorId(req, res);
+        if (!doctorId) return;
+
+        const results = await searchDoctorDataModel(
+            doctorId,
+            q.trim()
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Search results fetched successfully.",
+            data: results
+        });
+
+    } catch (error) {
+        console.error("Doctor Global Search Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to search doctor data."
         });
     }
 };

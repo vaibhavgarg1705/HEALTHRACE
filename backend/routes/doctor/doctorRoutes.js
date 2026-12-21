@@ -2,6 +2,7 @@
 import express from "express";
 
 import {
+    searchDoctorData,
     getDoctorDashboard,
     getMyPatients,
     getDoctorAppointments,
@@ -44,4 +45,8 @@ router.put(
     "/appointments/:id/reject",
     rejectDoctorAppointment
 );
+
+// Global Search
+router.get("/search", searchDoctorData);
+
 export default router;
