@@ -153,6 +153,7 @@ function DoctorAppointments() {
 
     // UPDATE APPOINTMENT STATUS
     const handleStatusUpdate = async (appointmentId, status) => {
+        console.log("ACCEPT CLICKED:", appointmentId, status);
         const messages = {
             confirmed: "Accept this appointment?",
             cancelled: "Are you sure you want to reject/cancel this appointment?",

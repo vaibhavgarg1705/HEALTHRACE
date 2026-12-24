@@ -1,3 +1,4 @@
+
 import { getDoctorIdByUserId } from "../../models/doctor/doctorModel.js";
 
 import {
@@ -5,6 +6,8 @@ import {
     getAppointmentById,
     updateAppointmentStatus
 } from "../../models/doctor/appointmentModel.js";
+
+import { createNotification } from "../../models/doctor/doctorNotificationModel.js";
 
 
 // GET DOCTOR APPOINTMENTS
@@ -41,9 +44,14 @@ export const fetchDoctorAppointments = async (req, res) => {
 
 // UPDATE APPOINTMENT STATUS
 export const changeAppointmentStatus = async (req, res) => {
+    console.log("BHAI CONTROLLER HIT HO GAYA!");
     try {
+        console.log("CHANGE APPOINTMENT STATUS API CALLED");
+
         const { appointmentId } = req.params;
         const { status } = req.body;
+
+        console.log("Received:", { appointmentId, status });
 
         const allowedStatuses = [
             "confirmed",
@@ -51,7 +59,11 @@ export const changeAppointmentStatus = async (req, res) => {
             "completed"
         ];
 
-        if (!appointmentId || !Number.isInteger(Number(appointmentId))) {
+        if (
+            !appointmentId ||
+            !Number.isInteger(Number(appointmentId)) ||
+            Number(appointmentId) <= 0
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Invalid appointment ID."
@@ -86,6 +98,8 @@ export const changeAppointmentStatus = async (req, res) => {
             });
         }
 
+        console.log("Appointment fetched:", appointment);
+
         const currentStatus = appointment.appointment_status;
 
         // Only pending appointments can be accepted or rejected.
@@ -100,15 +114,21 @@ export const changeAppointmentStatus = async (req, res) => {
         }
 
         // Only confirmed appointments can be completed.
-        if (status === "completed" && currentStatus !== "confirmed") {
+        if (
+            status === "completed" &&
+            currentStatus !== "confirmed"
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Only confirmed appointments can be completed."
             });
         }
 
-        // Only confirmed appointments can be cancelled.
-        if (status === "cancelled" && currentStatus !== "pending" && currentStatus !== "confirmed") {
+        // Only confirmed or pending appointments can be cancelled.
+        if (
+            status === "cancelled" &&
+            !["pending", "confirmed"].includes(currentStatus)
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "This appointment cannot be cancelled."
@@ -126,6 +146,33 @@ export const changeAppointmentStatus = async (req, res) => {
                 success: false,
                 message: "Appointment status could not be updated."
             });
+        }
+
+        console.log("Appointment status updated:", status);
+
+        // SEND NOTIFICATION TO PATIENT
+        if (status === "confirmed" || status === "cancelled") {
+
+            console.log("Appointment notification details:", {
+                patientUserId: appointment.patient_user_id,
+                doctorName: appointment.doctor_name,
+                status
+            });
+
+            const notificationId = await createNotification({
+                userId: appointment.patient_user_id,
+                title: status === "confirmed"
+                    ? "Appointment Confirmed"
+                    : "Appointment Rejected",
+
+                message: status === "confirmed"
+                    ? `Dr. ${appointment.doctor_name} has confirmed your appointment.`
+                    : `Dr. ${appointment.doctor_name} has rejected your appointment.`,
+
+                notificationType: "appointment"
+            });
+
+            console.log("Notification created:", notificationId);
         }
 
         return res.status(200).json({

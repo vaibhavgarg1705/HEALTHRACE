@@ -36,17 +36,24 @@ export const getDoctorAppointments = async (doctorId) => {
     return rows;
 };
 
-
-// GET SINGLE APPOINTMENT
+// GET SINGLE APPOINTMENT WITH PATIENT AND DOCTOR DETAILS
 export const getAppointmentById = async (appointmentId, doctorId) => {
     const [rows] = await db.execute(
         `SELECT
-            appointment_id,
-            doctor_id,
-            appointment_status
-        FROM appointments
-        WHERE appointment_id = ?
-        AND doctor_id = ?
+            a.appointment_id,
+            a.doctor_id,
+            a.patient_id,
+            a.appointment_status,
+            p.user_id AS patient_user_id,
+            pu.full_name AS patient_name,
+            du.full_name AS doctor_name
+        FROM appointments a
+        JOIN patients p ON a.patient_id = p.patient_id
+        JOIN users pu ON p.user_id = pu.user_id
+        JOIN doctors d ON a.doctor_id = d.doctor_id
+        JOIN users du ON d.user_id = du.user_id
+        WHERE a.appointment_id = ?
+        AND a.doctor_id = ?
         LIMIT 1`,
         [appointmentId, doctorId]
     );

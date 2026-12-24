@@ -167,6 +167,26 @@ export const updateDoctorAppointmentStatus = async (
     doctorId,
     status
 ) => {
+    // Get patient and doctor details before updating
+    const [rows] = await db.execute(
+        `SELECT
+            p.user_id AS patient_user_id,
+            du.full_name AS doctor_name
+         FROM appointments a
+         JOIN patients p ON a.patient_id = p.patient_id
+         JOIN doctors d ON a.doctor_id = d.doctor_id
+         JOIN users du ON d.user_id = du.user_id
+         WHERE a.appointment_id = ?
+         AND a.doctor_id = ?
+         AND a.appointment_status = 'pending'`,
+        [appointmentId, doctorId]
+    );
+
+    if (rows.length === 0) {
+        return null;
+    }
+
+    // Update appointment status
     const [result] = await db.execute(
         `UPDATE appointments
          SET appointment_status = ?
@@ -176,8 +196,16 @@ export const updateDoctorAppointmentStatus = async (
         [status, appointmentId, doctorId]
     );
 
-    return result.affectedRows;
+    if (!result.affectedRows) {
+        return null;
+    }
+
+    return {
+        patientUserId: rows[0].patient_user_id,
+        doctorName: rows[0].doctor_name
+    };
 };
+
 
 
 // Global Search across Doctor Panel

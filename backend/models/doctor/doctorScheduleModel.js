@@ -14,7 +14,8 @@ export const getDoctorIdByUserId = async (userId) => {
 };
 
 
-// 2. Get all appointments within a date/time range
+
+// 2. Get CONFIRMED appointments within a date/time range
 export const getDoctorAppointments = async (
     doctorId,
     startDateTime,
@@ -50,6 +51,7 @@ export const getDoctorAppointments = async (
             ON p.user_id = u.user_id
 
          WHERE a.doctor_id = ?
+           AND a.appointment_status = 'confirmed'
            AND TIMESTAMP(a.appointment_date, a.appointment_time) < ?
            AND DATE_ADD(
                 TIMESTAMP(a.appointment_date, a.appointment_time),
@@ -62,6 +64,7 @@ export const getDoctorAppointments = async (
 
     return rows;
 };
+
 
 
 // 3. Get personal schedule events within a range

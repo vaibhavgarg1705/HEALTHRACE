@@ -206,6 +206,7 @@ export const rejectConnectionRequest = async (req, res) => {
     }
 };
 
+
 // ACCEPT APPOINTMENT
 export const acceptDoctorAppointment = async (req, res) => {
     try {
@@ -234,9 +235,17 @@ export const acceptDoctorAppointment = async (req, res) => {
             });
         }
 
+        // Notify patient
+        await createNotification({
+            userId: updated.patientUserId,
+            title: "Appointment Confirmed",
+            message: `Dr. ${updated.doctorName} has confirmed your appointment.`,
+            notificationType: "appointment"
+        });
+
         return res.status(200).json({
             success: true,
-            message: "Appointment accepted successfully"
+            message: "Appointment accepted and patient notified."
         });
 
     } catch (error) {
@@ -278,9 +287,17 @@ export const rejectDoctorAppointment = async (req, res) => {
             });
         }
 
+        // Notify patient
+        await createNotification({
+            userId: updated.patientUserId,
+            title: "Appointment Rejected",
+            message: `Dr. ${updated.doctorName} has rejected your appointment.`,
+            notificationType: "appointment"
+        });
+
         return res.status(200).json({
             success: true,
-            message: "Appointment rejected successfully"
+            message: "Appointment rejected and patient notified."
         });
 
     } catch (error) {
@@ -292,6 +309,7 @@ export const rejectDoctorAppointment = async (req, res) => {
         });
     }
 };
+
 
 
 // Global Search

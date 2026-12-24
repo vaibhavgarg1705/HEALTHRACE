@@ -42,7 +42,6 @@ export const getPatientAppointments = async (userId) => {
     return rows;
 };
 
-
 // BOOK APPOINTMENT
 export const createAppointment = async (
     userId,
@@ -52,9 +51,12 @@ export const createAppointment = async (
     reason
 ) => {
     const [patientRows] = await db.execute(
-        `SELECT patient_id
-         FROM patients
-         WHERE user_id = ?`,
+        `SELECT
+            p.patient_id,
+            u.full_name AS patient_name
+         FROM patients p
+         JOIN users u ON p.user_id = u.user_id
+         WHERE p.user_id = ?`,
         [userId]
     );
 
@@ -63,10 +65,12 @@ export const createAppointment = async (
     }
 
     const [doctorRows] = await db.execute(
-        `SELECT doctor_id
-         FROM doctors
-         WHERE doctor_id = ?
-         AND verification_status = 'verified'`,
+        `SELECT
+            d.doctor_id,
+            d.user_id AS doctor_user_id
+         FROM doctors d
+         WHERE d.doctor_id = ?
+         AND d.verification_status = 'verified'`,
         [doctorId]
     );
 
@@ -93,9 +97,12 @@ export const createAppointment = async (
         ]
     );
 
-    return result.insertId;
+    return {
+        appointmentId: result.insertId,
+        doctorUserId: doctorRows[0].doctor_user_id,
+        patientName: patientRows[0].patient_name
+    };
 };
-
 
 // CANCEL APPOINTMENT
 export const cancelAppointment = async (

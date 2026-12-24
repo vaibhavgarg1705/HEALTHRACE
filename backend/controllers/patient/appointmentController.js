@@ -1,9 +1,12 @@
+
 import {
     getPatientAppointments,
     createAppointment,
     cancelAppointment,
     rescheduleAppointment
 } from "../../models/patient/appointmentModel.js";
+
+import { createNotification } from "../../models/doctor/doctorNotificationModel.js";
 
 
 // VALIDATE DATE FORMAT AND ACTUAL DATE
@@ -118,7 +121,7 @@ export const bookAppointment = async (req, res) => {
             });
         }
 
-        const appointmentId = await createAppointment(
+        const appointment = await createAppointment(
             req.user.userId,
             doctorId,
             date,
@@ -126,10 +129,18 @@ export const bookAppointment = async (req, res) => {
             reason
         );
 
+        // Notify doctor about new appointment
+        await createNotification({
+            userId: appointment.doctorUserId,
+            title: "New Appointment Request",
+            message: `${appointment.patientName} has booked an appointment for ${date} at ${time}.`,
+            notificationType: "appointment"
+        });
+
         return res.status(201).json({
             success: true,
             message: "Appointment booked successfully",
-            appointmentId
+            appointmentId: appointment.appointmentId
         });
 
     } catch (error) {
